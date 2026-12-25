@@ -30,7 +30,7 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232449E8'/><text x='16' y='21' font-family='monospace' font-size='14' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'>AN</text></svg>">
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
   <script>
     // Preserve incoming deep links, but replay the opening on an explicit reload.
     const replayOnLoad = !location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload';
@@ -269,7 +269,7 @@
       <div class="welcome-brand"><span aria-hidden="true">AN</span> Abhigyan Neog</div>
       <button class="motion-toggle" type="button">Pause motion</button>
     </div>
-    <div class="welcome-layout">
+    <div class="welcome-layout" id="hero">
       <div class="welcome-copy">
         <h1><span>Hi, I’m</span> <em>Abhigyan.</em></h1>
         <p>I’m a Computer Science undergraduate at CHRIST University. I build practical software systems, intelligent applications, and explore how engineering can solve real problems.</p>
@@ -412,72 +412,6 @@
   <main id="main-content">
 
     <!-- ================================================================= -->
-    <!-- HERO SECTION (SWISS EDITORIAL ARCHITECTURE) -->
-    <!-- ================================================================= -->
-    <section class="section-hero hero-swiss-editorial" id="hero" tabindex="-1">
-      <div class="hero-circuit" aria-hidden="true">
-                  <svg class="signals" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <defs>
-                      <g id="circuit">
-                        <path d="M-10 24H116L168 76H252L300 124H380L413 91H610"/>
-                        <path d="M-10 58H90L150 118H216L278 180H610"/>
-                        <path d="M-10 132H98L171 205H266L325 264H408L475 197H610"/>
-                        <path d="M-10 231H72L154 313H255L290 348H610"/>
-                        <path d="M-10 320H45L96 269H180L216 233H366L459 140H610"/>
-                        <path d="M-10 166H65L121 222H198L307 113H359L441 31H610"/>
-                      </g>
-                    </defs>
-                    <use href="#circuit" stroke="currentColor" opacity=".38"/>
-                    <use href="#circuit" class="packets" stroke="currentColor"/>
-                    <use href="#circuit" class="packets fast" stroke="currentColor"/>
-                  </svg>
-      </div>
-      <div class="container hero-container">
-        <div class="hero-editorial-layout">
-          <div class="hero-copy-column">
-            <p class="work-label">Abhigyan Neog <span>/</span> Selected works</p>
-            <h1 class="hero-editorial-headline">Abhigyan Neog</h1>
-
-            <p class="hero-supporting-headline">
-              I build software for security, automation and data analysis.
-            </p>
-
-            <p class="hero-editorial-description">
-              I’m a Computer Science undergraduate at CHRIST University, interested in building practical software
-              systems, intelligent applications, and tools that solve real problems.
-            </p>
-
-            <div class="hero-editorial-actions">
-              <a href="#projects" class="btn btn-editorial-primary magnetic-target">
-                <span>Projects</span>
-                <span class="btn-arrow" aria-hidden="true">→</span>
-              </a>
-              <a href="assets/resume/resume.pdf" class="btn btn-editorial-secondary magnetic-target"
-                download="resume.pdf" target="_blank" rel="noopener noreferrer">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                <span>Résumé</span>
-              </a>
-              <a href="https://github.com/AbhigyanNeog" class="btn-editorial-link magnetic-target" target="_blank"
-                rel="noopener noreferrer">
-                GitHub ↗
-              </a>
-            </div>
-          </div>
-
-            <div class="work-reel">
-              <div class="work-window" aria-label="Selected project previews"></div>
-              <button class="motion-toggle" type="button">Pause motion</button>
-            </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================= -->
     <!-- SECTION 01: SELECTED PROJECTS (EXACT ORDER OF 8) -->
     <!-- ================================================================= -->
     <section class="section-projects" id="projects">
@@ -486,8 +420,11 @@
         <div class="editorial-divider" aria-hidden="true"></div>
 
         <div class="section-heading-editorial" data-reveal="fade-up">
-          <div class="section-num-tag">Work</div>
-          <h2 class="section-title">Selected Projects</h2>
+          <div class="projects-heading-row">
+            <div class="section-num-tag">Work</div>
+            <a href="https://github.com/AbhigyanNeog" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+          <h1 class="section-title" tabindex="-1">Selected Projects</h1>
           <p class="section-sub">
             A collection of practical software systems, intelligent applications, and tools spanning cybersecurity,
             machine learning, and systems engineering.
@@ -1870,6 +1807,7 @@
           </div>
 
           <div class="about-col-content" data-reveal="fade-up" data-delay="100">
+            <p class="about-paragraph">I build software for security, automation and data analysis.</p>
             <p class="about-paragraph">
               I am driven by the intersection of rigorous systems programming and purposeful interface design. Whether
               formulating a dynamic programming matrix to resolve messy user queries in real time, or computing
@@ -2674,7 +2612,7 @@
   <script src="data/contact.js"></script>
 
   <!-- Core Portfolio Motion & Interaction Engine -->
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=8"></script>
 
   <!-- Certificate Modal Controller for Home Page -->
   <script>

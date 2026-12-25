@@ -312,19 +312,14 @@ document.addEventListener('DOMContentLoaded', () => {
         page.style.top = -previousScroll+'px';
       } else page.hidden = true;
       portfolio.inert = false;
-      portfolio.classList.add('explored');
       syncGalleryViewportHeight();
-      const destination = document.getElementById(projects ? 'projects' : 'hero');
-      if (projects) {
-        destination.setAttribute('tabindex','-1');
-        const offset = document.getElementById('header').offsetHeight;
-        window.scrollTo({top:destination.getBoundingClientRect().top+scrollY-offset,behavior:'instant'});
-      } else window.scrollTo({top:0,behavior:'instant'});
-      destination.focus({preventScroll:true});
+      const heading = document.querySelector('#projects .section-title');
+      window.scrollTo({top:0,behavior:'instant'});
+      heading.focus({preventScroll:true});
       if (!transition) return;
 
-      // Carry the orb's light across the live homepage as the welcome layer lifts.
-      const title = destination.querySelector('h1').getBoundingClientRect();
+      // Carry the globe's light to the first portfolio section.
+      const title = heading.getBoundingClientRect();
       const glow = document.createElement('div');
       glow.className = 'welcome-afterglow';
       document.body.append(glow);
@@ -404,7 +399,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (introActive) return;
       introActive = true;
       window.scrollTo({top:0,behavior:'instant'});
-      portfolio.classList.remove('explored');
       portfolio.inert = true;
       page.classList.remove('arriving');
       page.hidden = false;
@@ -469,55 +463,26 @@ document.addEventListener('DOMContentLoaded', () => {
       else resize();
     });
     motion.addEventListener('change',() => { if (motion.matches) finish(); });
+    // Return to the same welcome scene without replaying the laptop.
+    function showWelcome() {
+      if (introActive || !page.hidden) return;
+      portfolio.inert = true;
+      page.hidden = false;
+      page.inert = false;
+      page.classList.add('arriving');
+      window.scrollTo({top:0,behavior:'instant'});
+      page.focus({preventScroll:true});
+    }
+    document.querySelector('.brandmark').addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      history.replaceState(null, '', location.pathname + location.search);
+      showWelcome();
+    });
     if (replayOnLoad) play();
+    else if (location.hash === '#hero') showWelcome();
     root.classList.remove('starting');
   }
-
-  const hero = document.getElementById('hero');
-  const reel = hero.querySelector('.work-window');
-  const toggle = hero.querySelector('.motion-toggle');
-  const list = document.createElement('div');
-  list.className = 'work-list';
-  for (const project of window.WELCOME_REEL_PROJECTS || []) {
-    const link = document.createElement('a');
-    link.className = 'work-item';
-    link.href = '#' + project.id;
-    const preview = document.createElement('img');
-    preview.src = project.image;
-    preview.alt = '';
-    const details = document.createElement('span');
-    const category = document.createElement('small');
-    category.textContent = String(project.order).padStart(2,'0') + '  /  ' + project.tag;
-    const title = document.createElement('strong');
-    title.textContent = window.PROJECTS_DATA[project.order-1].shortTitle;
-    const summary = document.createElement('span');
-    summary.textContent = project.desc;
-    details.append(category,title,summary);
-    link.append(preview,details);
-    list.append(link);
-  }
-  const track = document.createElement('div');
-  track.className = 'work-track';
-  const copy = list.cloneNode(true);
-  copy.setAttribute('aria-hidden','true');
-  copy.querySelectorAll('a').forEach(a => a.tabIndex = -1);
-  track.append(list,copy);
-  reel.append(track);
-  reel.addEventListener('click', event => {
-    const link = event.target.closest('a');
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    const index = Array.from(galleryPills).findIndex(pill => pill.hash === link.hash);
-    if (index < 0) return;
-    updateGalleryUI(index);
-    document.getElementById('projects').scrollIntoView();
-    galleryPills[index].focus({preventScroll:true});
-  });
-  toggle.addEventListener('click', () => {
-    const paused = hero.classList.toggle('paused');
-    toggle.textContent = paused ? 'Resume motion' : 'Pause motion';
-    reel.scrollTop = 0;
-  });
 
   // =========================================================================
   // =========================================================================
