@@ -264,14 +264,87 @@ document.addEventListener('DOMContentLoaded', () => {
     const surface = display.querySelector('.light-portal');
     const fallbackName = display.querySelector('.screen-name');
     const explore = document.getElementById('explore-portfolio');
-    explore.addEventListener('click', () => {
-      page.hidden = true;
+    // Project a twisted band, splitting it at the equator for real occlusion.
+    const art = page.querySelector('.welcome-art');
+    const front = art.querySelector('.orb-front');
+    const back = art.querySelector('.orb-back');
+    for (let strand=0; strand<=42; strand++) {
+      const u = strand/42;
+      for (const side of [front,back]) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        let d = '';
+        for (let i=0;i<=96;i++) {
+          const a = Math.PI*(i/96 + (side===back ? 1 : 0));
+          const r = 208 + 41*Math.cos(2*a+u*2.65);
+          const x = r*Math.cos(a);
+          const y = .41*r*Math.sin(a) + 51*Math.sin(2*a+u*2.65);
+          d += (i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
+        }
+        path.setAttribute('d',d);
+        path.setAttribute('stroke-width',strand%14===0 ? '1.6' : '.92');
+        path.setAttribute('opacity',side===front ? '.85' : '.53');
+        side.append(path);
+      }
+    }
+    const paused = () => motion.matches || page.classList.contains('paused');
+    function aim(x,y) {
+      art.style.setProperty('--dx',x+'px');
+      art.style.setProperty('--dy',y+'px');
+    }
+    page.addEventListener('pointermove',event => {
+      if (paused() || introActive || event.pointerType!=='mouse') return;
+      aim(24*(event.clientX/innerWidth-.5),20*(event.clientY/innerHeight-.5));
+    });
+    page.addEventListener('pointerleave',() => aim(0,0));
+    page.querySelector('.motion-toggle').addEventListener('click',event => {
+      const stopped = page.classList.toggle('paused');
+      event.currentTarget.textContent = stopped ? 'Resume motion' : 'Pause motion';
+    });
+
+    function enterSite(projects) {
+      if (page.inert || page.hidden) return;
+      const from = art.getBoundingClientRect();
+      const previousScroll = scrollY;
+      const transition = !projects && !paused() && page.animate;
+      page.inert = true;
+      if (transition) {
+        page.classList.add('departing');
+        page.style.top = -previousScroll+'px';
+      } else page.hidden = true;
       portfolio.inert = false;
       portfolio.classList.add('explored');
-      window.scrollTo({top:0,behavior:'instant'});
-      document.getElementById('hero').focus({preventScroll:true});
       syncGalleryViewportHeight();
-    });
+      const destination = document.getElementById(projects ? 'projects' : 'hero');
+      if (projects) {
+        destination.setAttribute('tabindex','-1');
+        const offset = document.getElementById('header').offsetHeight;
+        window.scrollTo({top:destination.getBoundingClientRect().top+scrollY-offset,behavior:'instant'});
+      } else window.scrollTo({top:0,behavior:'instant'});
+      destination.focus({preventScroll:true});
+      if (!transition) return;
+
+      // Carry the orb's light across the live homepage as the welcome layer lifts.
+      const title = destination.querySelector('h1').getBoundingClientRect();
+      const glow = document.createElement('div');
+      glow.className = 'welcome-afterglow';
+      document.body.append(glow);
+      const move = (x,y,s) => 'translate('+x+'px,'+y+'px) scale('+s+')';
+      const timing = {duration:720,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'};
+      glow.animate([
+        {opacity:.2,transform:move(from.left+from.width/2,from.top+from.height/2,.55)},
+        {opacity:.36,offset:.38},
+        {opacity:0,transform:move(title.left+title.width/2,title.top+title.height/2,1.4)}
+      ],timing).finished.then(()=>glow.remove());
+      const fade = page.animate([{opacity:1},{opacity:0}],{...timing,duration:510});
+      fade.finished.then(() => {
+        page.hidden = true;
+        page.classList.remove('departing');
+        page.style.top = '';
+        fade.cancel();
+      });
+    }
+    explore.addEventListener('click', () => enterSite(false));
+    document.getElementById('welcome-projects').addEventListener('click', () => enterSite(true));
     const skip = document.getElementById('intro-skip-btn');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const root = document.documentElement;
@@ -292,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
       intro.hidden = true;
       studio.classList.remove('through-glass');
       page.inert = false;
+      page.classList.add('arriving');
       page.classList.remove('projected');
       page.style.cssText = '';
       root.classList.remove('entering');
@@ -332,6 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.scrollTo({top:0,behavior:'instant'});
       portfolio.classList.remove('explored');
       portfolio.inert = true;
+      page.classList.remove('arriving');
       page.hidden = false;
       page.inert = true;
       lastGlobe = -100;
@@ -370,6 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const scale = width/innerWidth;
       const y = box.top*(1-zoom);
       page.classList.add('projected');
+      if (t>630) page.classList.add('arriving');
       page.style.opacity = progress(t,0,660);
       if (box.height/box.width > innerHeight/innerWidth) {
         page.style.height = Math.max(innerHeight,height/scale)+'px';
@@ -427,17 +503,6 @@ document.addEventListener('DOMContentLoaded', () => {
   copy.querySelectorAll('a').forEach(a => a.tabIndex = -1);
   track.append(list,copy);
   reel.append(track);
-  // The welcome reel is a preview. Only Explore Portfolio unlocks navigation.
-  const previewTrack = track.cloneNode(true);
-  previewTrack.querySelectorAll('a').forEach(link => {
-    link.removeAttribute('href');
-    link.removeAttribute('tabindex');
-  });
-  welcome.querySelector('.work-window').append(previewTrack);
-  welcome.querySelector('.motion-toggle').addEventListener('click', event => {
-    const paused = welcome.classList.toggle('paused');
-    event.currentTarget.textContent = paused ? 'Resume motion' : 'Pause motion';
-  });
   reel.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;

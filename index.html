@@ -30,7 +30,7 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232449E8'/><text x='16' y='21' font-family='monospace' font-size='14' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'>AN</text></svg>">
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script>
     // Preserve incoming deep links, but replay the opening on an explicit reload.
     const replayOnLoad = !location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload';
@@ -265,19 +265,75 @@
   </aside>
 
   <div id="welcome" hidden tabindex="-1" role="region" aria-label="Portfolio welcome">
-    <div class="hero-container">
-      <div class="hero-editorial-layout">
-        <div class="hero-copy-column">
-          <p class="work-label">Abhigyan Neog <span>/</span> Selected works</p>
-          <h1 class="hero-editorial-headline">Hi, I’m Abhigyan.</h1>
-          <p class="hero-editorial-description">I’m a Computer Science undergraduate at CHRIST University. I build practical software systems, intelligent applications, and explore how engineering can solve real problems.</p>
-          <button id="explore-portfolio" class="btn btn-editorial-primary" type="button">Explore Portfolio <span aria-hidden="true">→</span></button>
-          <div class="welcome-actions">
-            <a class="btn btn-editorial-secondary" href="assets/resume/resume.pdf" download="resume.pdf">Download résumé</a>
-            <button class="motion-toggle" type="button">Pause motion</button>
-          </div>
+    <div class="welcome-top">
+      <div class="welcome-brand"><span aria-hidden="true">AN</span> Abhigyan Neog</div>
+      <button class="motion-toggle" type="button">Pause motion</button>
+    </div>
+    <div class="welcome-layout">
+      <div class="welcome-copy">
+        <h1><span>Hi, I’m</span> <em>Abhigyan.</em></h1>
+        <p>I’m a Computer Science undergraduate at CHRIST University. I build practical software systems, intelligent applications, and explore how engineering can solve real problems.</p>
+        <button id="explore-portfolio" type="button">Explore my portfolio <span aria-hidden="true">→</span></button>
+        <div class="welcome-actions">
+          <a href="assets/resume/resume.pdf" download="resume.pdf"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg> Download résumé</a>
+          <button id="welcome-projects" type="button">Skip directly to projects <span aria-hidden="true">↓</span></button>
         </div>
-        <div class="work-window" aria-label="Selected projects"></div>
+      </div>
+      <div class="welcome-art" aria-hidden="true">
+        <div class="orb-shadow"></div>
+        <div class="orb-drift">
+          <svg viewBox="-320 -320 640 640" class="orbital" fill="none">
+            <defs>
+              <radialGradient id="glass" cx=".32" cy=".23" r=".78">
+                <stop stop-color="#f9fdff"/><stop offset=".21" stop-color="#ccdfff"/>
+                <stop offset=".43" stop-color="#719cff"/><stop offset=".68" stop-color="#2449e8"/>
+                <stop offset=".85" stop-color="#102eae"/><stop offset=".97" stop-color="#5d8bff"/><stop offset="1" stop-color="#d7efff"/>
+              </radialGradient>
+              <radialGradient id="rim" cx=".5" cy=".5" r=".5">
+                <stop offset=".67" stop-color="#fff" stop-opacity="0"/><stop offset=".91" stop-color="#dbeaff" stop-opacity=".16"/>
+                <stop offset=".985" stop-color="white" stop-opacity=".72"/><stop offset="1" stop-color="#4469ee" stop-opacity=".5"/>
+              </radialGradient>
+              <linearGradient id="silk" x1="0" y1=".5" x2="1" y2=".5">
+                <stop stop-color="#172f9c"/><stop offset=".17" stop-color="#628dff"/><stop offset=".32" stop-color="#edfaff"/>
+                <stop offset=".53" stop-color="#8abaff"/><stop offset=".78" stop-color="#1f46ed"/><stop offset="1" stop-color="#1937b0"/>
+              </linearGradient>
+              <linearGradient id="film" x1=".2" y1="0" x2=".8" y2="1">
+                <stop stop-color="white" stop-opacity=".95"/><stop offset=".48" stop-color="#aecaff" stop-opacity=".08"/>
+                <stop offset="1" stop-color="#b7fcff" stop-opacity=".58"/>
+              </linearGradient>
+              <clipPath id="orb-mask"><circle r="158"/></clipPath>
+              <g id="satellite"><circle r="13" fill="url(#glass)"/><circle r="13" fill="url(#rim)"/></g>
+            </defs>
+            <g stroke="#2449e8" stroke-width=".85">
+              <circle r="244" opacity=".24" stroke-dasharray="1 6"/>
+              <ellipse rx="305" ry="99" transform="rotate(-32)" opacity=".52"/>
+              <ellipse rx="271" ry="151" transform="rotate(48)" opacity=".32"/>
+              <ellipse rx="266" ry="198" transform="rotate(-65)" opacity=".18"/>
+            </g>
+            <g class="orb-back" stroke="url(#silk)"></g>
+            <g class="orb-core">
+              <circle r="158" fill="url(#glass)"/>
+              <g clip-path="url(#orb-mask)">
+                <g class="orb-current">
+                  <path d="M-200 -65 Q-80 110 24 -38 T210 -72 V200 H-200Z" fill="url(#film)"/>
+                  <path d="M-199 10 Q-95 174 50 -3 T195 5 V190 H-199Z" fill="#183ce2" opacity=".42"/>
+                  <path d="M-190 84 C-20 -165 40 238 180 -77 V220 H-190Z" fill="url(#film)"/>
+                  <path d="M-167 96 C-20 -153 40 248 180 -65" stroke="#e4f8ff" opacity=".55"/>
+                </g>
+                <ellipse cx="-52" cy="-102" rx="91" ry="36" transform="rotate(-26 -52 -102)" fill="url(#film)" opacity=".65"/>
+                <circle r="158" fill="url(#rim)"/>
+              </g>
+            </g>
+            <g class="orb-front" stroke="url(#silk)"></g>
+            <path d="M-305 0 A305 99 0 0 0 305 0" transform="rotate(-32)" stroke="#f5fbff" stroke-width="1.2" opacity=".85"/>
+            <g transform="rotate(-32)"><use href="#satellite" class="orb-moon"/></g>
+            <g transform="rotate(48)"><use href="#satellite" class="orb-moon small"/></g>
+            <g class="orb-specks" fill="#2449e8">
+              <circle cx="-206" cy="-131" r="4"/><circle cx="88" cy="-228" r="3"/><circle cx="190" cy="154" r="5"/>
+              <circle cx="-57" cy="237" r="2.5"/>
+            </g>
+          </svg>
+        </div>
       </div>
     </div>
   </div>
@@ -2618,7 +2674,7 @@
   <script src="data/contact.js"></script>
 
   <!-- Core Portfolio Motion & Interaction Engine -->
-  <script src="script.js?v=6"></script>
+  <script src="script.js?v=7"></script>
 
   <!-- Certificate Modal Controller for Home Page -->
   <script>
