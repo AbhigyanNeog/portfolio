@@ -21,563 +21,229 @@ document.addEventListener('DOMContentLoaded', () => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-  // =========================================================================
-  // =========================================================================
-  // 0. SIGNATURE OPENING EXPERIENCE: 3D LAPTOP INTRO & STAGE C WELCOME SCREEN
-  // =========================================================================
-  const introEl = document.getElementById('cinematic-intro');
-  const laptopRig = document.getElementById('laptop-rig');
-  const laptopDisplay = document.getElementById('laptop-display');
-  const displayOs = document.getElementById('display-os');
-  const cobaltTunnel = document.getElementById('cobalt-tunnel');
-  const introSkipBtn = document.getElementById('intro-skip-btn');
-  const introPlayBtn = document.getElementById('intro-play-btn');
-  const laptopScreenVideo = document.getElementById('laptop-screen-video');
-  const introWelcomeScreen = document.getElementById('intro-welcome-screen');
-  const welcomeExploreBtn = document.getElementById('welcome-explore-btn');
-  const welcomeSkipBtn = document.getElementById('welcome-skip-btn');
-  const footerReplayBtn = document.getElementById('footer-replay-btn');
-  const introScreenClock = document.getElementById('intro-screen-clock');
-  const kbEnterKey = document.getElementById('kb-enter-key');
-  const kbTravelPulse = document.getElementById('kb-travel-pulse');
+  // Project a sparse longitude/latitude mesh onto the visible hemisphere.
+  function globe(canvas) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
+    const mobile = innerWidth < 680;
+    const ratio = Math.min(devicePixelRatio, mobile ? 1 : 1.5);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * ratio;
+    canvas.height = h * ratio;
+
+    const rad = Math.PI / 180;
+    // Simplified continental silhouettes, sampled once into spherical points.
+    const land = new Path2D('M-17 -35 L10 -37 35 -31 44 -12 52 -11 41 5 34 33 18 35 10 19 4 5 -16 12 Z M-10 -36 L-5 -55 24 -70 55 -66 90 -76 165 -65 146 -47 123 -34 105 -9 96 -18 79 -7 67 -25 52 -26 47 -13 34 -31 18 -43 Z M112 22 L141 11 154 29 145 39 114 34 Z M-168 -66 L-95 -74 -58 -51 -83 -24 -78 -8 -108 -20 -124 -48 Z M-80 -10 L-50 -3 -35 9 -68 56 -79 15 Z');
+    const points = [];
+    for (let lat = -72; lat < 78; lat += mobile ? 4 : 2.6) {
+      for (let lon = -180; lon < 180; lon += (mobile ? 4 : 2.6) / Math.cos(lat * rad)) {
+        if (ctx.isPointInPath(land, lon, -lat)) points.push([lon, lat]);
+      }
+    }
+    ctx.scale(ratio, ratio);
+    const hubs = [[77,13],[55,25],[12,48],[104,1],[140,36],[31,-25],[116,40],[151,-32]];
+    return (t, push) => {
+      ctx.clearRect(0,0,w,h);
+      const r = Math.min(w*.39,h*.34) * (1 + push * (mobile ? .7 : 1.65));
+      const angle = 40 + t*25;
+      function project(lon,lat) {
+        const a = (lon-angle)*rad, b = lat*rad;
+        const z = Math.cos(a)*Math.cos(b);
+        return [r*Math.sin(a)*Math.cos(b), r*(.225*z-.974*Math.sin(b)), .974*z+.225*Math.sin(b)];
+      }
+      const [x,y] = project(...hubs[0]);
+      ctx.save();
+      ctx.translate(w/2-x*push,h/2-y*push);
+      const light = ctx.createRadialGradient(-r*.4,-r*.5,0,0,0,r);
+      light.addColorStop(0,'#112f74'); light.addColorStop(.91,'#050f29'); light.addColorStop(1,'#163e99');
+      ctx.fillStyle = light;
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#719bff'; ctx.stroke();
+      ctx.strokeStyle='#769aff36';
+      ctx.beginPath();
+      for (let i=-180;i<180;i+=20) {
+        for (const vertical of [true,false]) {
+          if (!vertical && Math.abs(i)>80) continue;
+          let pen = false;
+          for (let j=-180;j<=180;j+=6) {
+            if (vertical && Math.abs(j)>90) continue;
+            const [u,v,z] = vertical ? project(i,j) : project(j,i);
+            if (z>0) pen ? ctx.lineTo(u,v) : ctx.moveTo(u,v);
+            pen = z>0;
+          }
+        }
+      }
+      ctx.stroke();
+      ctx.fillStyle='#709aff';
+      for (const p of points) {
+        const [u,v,z] = project(...p);
+        if (z>0) ctx.fillRect(u,v,1.7+push,1.7+push);
+      }
+      ctx.strokeStyle='#86b1ff9c'; ctx.fillStyle='#e1ecff';
+      for (const p of hubs.slice(1)) {
+        const [u,v,z] = project(...p);
+        if (z<0) continue;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+u)/2,(y+v)/2-r*.16,u,v); ctx.stroke();
+        ctx.beginPath(); ctx.arc(u,v,2.6,0,7); ctx.fill();
+      }
+      ctx.shadowColor='#659aff'; ctx.shadowBlur=16;
+      ctx.beginPath(); ctx.arc(x,y,5,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x,y,12+push*24,0,7); ctx.stroke();
+      ctx.restore();
+    };
+  }
 
   let introActive = false;
-  let introTimers = [];
-
-  function updateIntroClock() {
-    if (!introScreenClock) return;
-    try {
-      const now = new Date();
-      const options = { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
-      introScreenClock.textContent = `${new Intl.DateTimeFormat([], options).format(now)} IST`;
-    } catch {
-      introScreenClock.textContent = '12:00:00 IST';
+  const intro = document.getElementById('cinematic-intro');
+  if (intro) {
+    const page = document.getElementById('portfolio');
+    const studio = intro.querySelector('.studio');
+    const canvas = document.getElementById('earth');
+    const camera = intro.querySelector('.intro-viewport-3d');
+    const lid = intro.querySelector('.laptop-lid');
+    const rig = intro.querySelector('.laptop-rig');
+    const display = intro.querySelector('.laptop-display');
+    const key = intro.querySelector('.kb-enter-key');
+    const invite = intro.querySelector('.invitation');
+    const enter = document.getElementById('enter-portfolio');
+    const skip = document.getElementById('intro-skip-btn');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const root = document.documentElement;
+    let frame, size, draw;
+    function resize() {
+      const h = studio.clientHeight;
+      size = Math.min(1.16, studio.clientWidth/850, (h-(h<=480 ? 145 : 280))/545);
+      studio.style.setProperty('--size',size);
+      studio.style.setProperty('--half',size*275+'px');
     }
-  }
-  updateIntroClock();
-
-  function clearIntroTimers() {
-    introTimers.forEach(t => clearTimeout(t));
-    introTimers = [];
-  }
-
-  function finishIntro(immediate = false, scrollToProjects = false, targetId = null) {
-    if (!introEl) return;
-    clearIntroTimers();
-    introActive = false;
-    document.body.style.overflow = '';
-    if (introWelcomeScreen) {
-      introWelcomeScreen.classList.remove('active');
-    }
-
-    if (particlesAnimId) {
-      cancelAnimationFrame(particlesAnimId);
-      particlesAnimId = null;
-    }
-    if (introParticlesCanvas) {
-      const pCtx = introParticlesCanvas.getContext('2d');
-      if (pCtx) pCtx.clearRect(0, 0, introParticlesCanvas.width, introParticlesCanvas.height);
-    }
-    const studioBackdrop = document.querySelector('.intro-studio-backdrop');
-    if (studioBackdrop) {
-      studioBackdrop.classList.remove('screen-lit');
+    const ease = n => n*n*(3-2*n);
+    const progress = (t,start,duration) => ease(Math.min(1,Math.max(0,(t-start)/duration)));
+    function finish() {
+      if (!introActive) return;
+      cancelAnimationFrame(frame);
+      introActive = false;
+      draw = null;
+      intro.hidden = true;
+      studio.classList.remove('through-glass');
+      page.inert = false;
+      page.classList.remove('projected');
+      page.style.cssText = '';
+      root.classList.remove('entering');
+      try { sessionStorage.setItem('an.workspace','1'); } catch {}
+      document.getElementById('hero').focus({preventScroll:true});
     }
 
-    const kbEnterKey = document.getElementById('kb-enter-key');
-    if (kbEnterKey) kbEnterKey.classList.remove('pressed');
-    const kbTravelPulse = document.getElementById('kb-travel-pulse');
-    if (kbTravelPulse) kbTravelPulse.classList.remove('traveling');
-
-    if (laptopScreenVideo && !laptopScreenVideo.paused) {
-      laptopScreenVideo.pause();
+    function open(t) {
+      const appear = progress(t,1400,820);
+      const lift = progress(t,2180,1460);
+      if (draw && appear < 1) draw(t/2200,progress(t,850,1300));
+      canvas.style.opacity = 1-appear;
+      camera.style.opacity = appear;
+      camera.style.transform = 'scale('+size*(.4+.6*appear)+')';
+      rig.style.transform = 'translateY('+(-50+172*lift)+'px) rotateX('+(-30+13*lift)+'deg)';
+      lid.style.transform = 'rotateX('+(-90+107*lift)+'deg) translateZ(-2px)';
+      if (lift===1) {
+        draw = null;
+        camera.style.transform = '';
+        camera.style.transformOrigin = '';
+        studio.dataset.stage = 'ready';
+        invite.hidden = false;
+      } else frame = requestAnimationFrame(now => open(now-start));
+    }
+    let start;
+    function play() {
+      if (introActive) return;
+      introActive = true;
+      window.scrollTo({top:0,behavior:'instant'});
+      page.inert = true;
+      root.classList.add('entering');
+      intro.hidden = false;
+      intro.focus({preventScroll:true});
+      studio.dataset.stage = 'opening';
+      camera.style.transformOrigin = '';
+      invite.hidden = true;
+      key.classList.remove('pressed');
+      resize();
+      if (!motion.matches) {
+        try { draw = globe(canvas); } catch { draw = null; }
+      }
+      start = performance.now();
+      open(motion.matches ? 4000 : 0);
     }
 
-    const featuredPlateVideo = document.querySelector('.plate-video');
-    if (featuredPlateVideo && featuredPlateVideo.paused) {
-      featuredPlateVideo.play().catch(() => {});
-    }
-
-    const executeDestination = () => {
-      if (targetId) {
-        const targetEl = document.getElementById(targetId);
-        const projSection = document.getElementById('projects');
-        const projectIndexMap = {
-          'project-attendance': 0,
-          'project-copilot': 1,
-          'project-nexora': 2,
-          'project-llmassistant': 3,
-          'project-tracex': 4,
-          'project-loganalyzer': 5,
-          'project-phishguard': 6,
-          'project-eplatform': 7
-        };
-        const slideIndex = projectIndexMap[targetId];
-        if (typeof window.goToGallerySlide === 'function' && slideIndex !== undefined) {
-          window.goToGallerySlide(slideIndex);
+    // Scale the live page from the measured glass rectangle. Crop excess
+    // height on portrait screens while the camera moves through the bezel.
+    function activate() {
+      if (!introActive || studio.dataset.stage !== 'ready') return;
+      if (motion.matches) return finish();
+      studio.dataset.stage = 'press';
+      key.classList.add('pressed');
+      if (document.activeElement===enter) intro.focus({preventScroll:true});
+      invite.hidden = true;
+      const began = performance.now();
+      let box;
+      function boot(now) {
+        const t = now-began;
+        if (t>=4600) return finish();
+        if (t>230) key.classList.remove('pressed');
+        const stage = t<150 ? 'press' : t<1180 ? 'boot' : t<2380 ? 'code' : 'charts';
+        if (studio.dataset.stage!==stage) studio.dataset.stage = stage;
+        if (t>=3200) {
+          if (!box) {
+            box = display.getBoundingClientRect();
+            const top = (box.top-camera.getBoundingClientRect().top)/size;
+            camera.style.transformOrigin = '50% '+top+'px';
+            camera.style.setProperty('--offset', (size-1)*(top-210)+'px');
+          }
+          const zoom = progress(t,3470,1130);
+          const width = box.width + (innerWidth-box.width)*zoom;
+          const height = box.height + (innerHeight-box.height)*zoom;
+          const scale = width/innerWidth;
+          const y = box.top*(1-zoom);
+          page.classList.add('projected');
+          page.style.opacity = progress(t,3200,350);
+          if (box.height/box.width > innerHeight/innerWidth) {
+            page.style.height = Math.max(innerHeight,height/scale)+'px';
+          }
+          page.style.clipPath = 'inset(0 0 '+Math.max(0,innerHeight-height/scale)+'px)';
+          page.style.transform = 'translateY('+y+'px) scale('+scale+')';
+          // Expand the bezel around the same rectangle, keeping text undistorted.
+          const factor = size*Math.max(width/box.width,height/box.height);
+          studio.classList.toggle('through-glass', t>=3470);
+          camera.style.transform = 'translateY(calc(var(--offset) - '+(box.top-y)+'px)) scale('+factor+')';
         }
-        if (projSection) {
-          projSection.scrollIntoView({ behavior: 'smooth' });
-        } else if (targetEl) {
-          targetEl.scrollIntoView({ behavior: 'smooth' });
-        }
-        return;
+        frame = requestAnimationFrame(boot);
       }
-
-      if (scrollToProjects) {
-        const projSection = document.getElementById('projects');
-        if (projSection) {
-          projSection.scrollIntoView({ behavior: 'smooth' });
-        }
-      } else {
-        const heroSection = document.getElementById('hero');
-        if (heroSection) {
-          heroSection.scrollIntoView({ behavior: 'smooth' });
-        }
-      }
-    };
-
-    if (immediate) {
-      introEl.classList.add('hidden');
-      introEl.classList.remove('fade-out');
-      if (laptopRig) laptopRig.classList.remove('diving', 'scene-opened', 'scene-closed', 'scene-opening');
-      if (laptopDisplay) laptopDisplay.classList.remove('illuminated', 'anticipating');
-      if (cobaltTunnel) cobaltTunnel.classList.remove('active');
-      executeDestination();
-    } else {
-      introEl.classList.add('fade-out');
-      setTimeout(() => {
-        introEl.classList.add('hidden');
-        introEl.classList.remove('fade-out');
-        if (laptopRig) laptopRig.classList.remove('diving', 'scene-opened', 'scene-closed', 'scene-opening');
-        if (laptopDisplay) laptopDisplay.classList.remove('illuminated', 'anticipating');
-        if (cobaltTunnel) cobaltTunnel.classList.remove('active');
-        executeDestination();
-      }, 650);
+      frame = requestAnimationFrame(boot);
     }
-  }
-
-  // =========================================================================
-  // ATMOSPHERIC DUST MOTES PARTICLE FIELD (Cinema Studio Depth)
-  // Restrained, slow-floating micro particles that simulate stage lighting
-  // =========================================================================
-  const introParticlesCanvas = document.getElementById('intro-particles-canvas');
-  let particlesAnimId = null;
-  let introMotes = [];
-
-  function initIntroParticles() {
-    if (!introParticlesCanvas || prefersReducedMotion) return;
-    const ctx = introParticlesCanvas.getContext('2d');
-    if (!ctx) return;
-
-    let width = introParticlesCanvas.width = window.innerWidth;
-    let height = introParticlesCanvas.height = window.innerHeight;
-
-    const handleResize = () => {
-      if (!introParticlesCanvas) return;
-      width = introParticlesCanvas.width = window.innerWidth;
-      height = introParticlesCanvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', handleResize, { passive: true });
-
-    // Restrained count: ~24 motes total for quiet atmospheric depth without visual clutter
-    const numMotes = Math.min(26, Math.max(16, Math.floor((width * height) / 45000)));
-    introMotes = [];
-    for (let i = 0; i < numMotes; i++) {
-      introMotes.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.16,
-        vy: -0.06 - Math.random() * 0.14, // slow upward thermal drift
-        radius: Math.random() * 1.2 + 0.8,
-        baseAlpha: Math.random() * 0.35 + 0.15,
-        phase: Math.random() * Math.PI * 2,
-        isBlue: Math.random() > 0.4
-      });
-    }
-
-    function renderParticles() {
-      if (!introActive) {
-        if (particlesAnimId) {
-          cancelAnimationFrame(particlesAnimId);
-          particlesAnimId = null;
-        }
-        ctx.clearRect(0, 0, width, height);
-        return;
-      }
-
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < introMotes.length; i++) {
-        const m = introMotes[i];
-
-        // In Scene D anticipation: particles gently converge toward screen center
-        if (laptopDisplay && laptopDisplay.classList.contains('anticipating')) {
-          const targetX = width / 2;
-          const targetY = height * 0.42; // slightly above vertical center to match laptop screen position
-          m.vx += (targetX - m.x) * 0.00018;
-          m.vy += (targetY - m.y) * 0.00018;
-        }
-
-        m.x += m.vx;
-        m.y += m.vy;
-        m.phase += 0.015;
-
-        // Wrap around boundaries
-        if (m.x < 0) m.x = width;
-        else if (m.x > width) m.x = 0;
-        if (m.y < 0) m.y = height;
-        else if (m.y > height) m.y = 0;
-
-        const currentAlpha = Math.max(0.05, m.baseAlpha + Math.sin(m.phase) * 0.12);
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-        ctx.fillStyle = m.isBlue
-          ? `rgba(130, 185, 255, ${currentAlpha})`
-          : `rgba(240, 244, 255, ${currentAlpha * 0.85})`;
-        ctx.shadowColor = m.isBlue ? 'rgba(85, 214, 255, 0.4)' : 'transparent';
-        ctx.shadowBlur = m.isBlue ? 4 : 0;
-        ctx.fill();
-      }
-
-      particlesAnimId = requestAnimationFrame(renderParticles);
-    }
-
-    if (particlesAnimId) {
-      cancelAnimationFrame(particlesAnimId);
-    }
-    particlesAnimId = requestAnimationFrame(renderParticles);
-  }
-
-  function runCinematicIntro() {
-    if (!introEl) return;
-
-    clearIntroTimers();
-    introActive = true;
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    document.body.style.overflow = 'hidden';
-
-    // Reset all intro elements to initial frame state: 3/4 grounded studio view (NO arrival from right)
-    introEl.classList.remove('hidden', 'fade-out');
-    if (introWelcomeScreen) {
-      introWelcomeScreen.classList.remove('active');
-    }
-    if (laptopRig) {
-      laptopRig.classList.remove('scene-opened', 'scene-opening', 'diving');
-      laptopRig.style.transition = '';
-      laptopRig.style.animationPlayState = '';
-      // Force layout reflow before setting initial closed state
-      void laptopRig.offsetWidth;
-      laptopRig.classList.add('scene-closed');
-    }
-    const lidEl = document.getElementById('laptop-lid');
-    if (lidEl) {
-      lidEl.style.transition = '';
-      lidEl.style.transform = '';
-    }
-    const hingeEl = document.getElementById('laptop-hinge');
-    if (hingeEl) {
-      hingeEl.style.transition = '';
-      hingeEl.style.transform = '';
-    }
-    if (kbEnterKey) kbEnterKey.classList.remove('pressed');
-    if (kbTravelPulse) kbTravelPulse.classList.remove('traveling');
-    if (laptopDisplay) laptopDisplay.classList.remove('illuminated', 'anticipating');
-    const displayComp = document.getElementById('display-computational');
-    if (displayComp) displayComp.classList.remove('active');
-    if (cobaltTunnel) cobaltTunnel.classList.remove('active');
-    const studioBackdrop = document.querySelector('.intro-studio-backdrop');
-    if (studioBackdrop) studioBackdrop.classList.remove('screen-lit');
-
-    // Laptop Video Handling: start from frame 0 and handle autoplay restrictions gracefully
-    if (laptopScreenVideo) {
-      laptopScreenVideo.currentTime = 0;
-      const playPromise = laptopScreenVideo.play();
-      if (playPromise !== undefined) {
-        playPromise.then(() => {
-          if (introPlayBtn) introPlayBtn.classList.add('hidden');
-        }).catch(() => {
-          if (introPlayBtn) introPlayBtn.classList.remove('hidden');
-        });
-      }
-    }
-
-    // Launch atmospheric dust particle field
-    initIntroParticles();
-
-    // Force browser reflow to reset transition states
-    void introEl.offsetWidth;
-
-    // Respect reduced motion preference: immediately show Swiss Editorial welcome screen
-    if (prefersReducedMotion) {
-      if (introWelcomeScreen) {
-        introWelcomeScreen.classList.add('active');
-      }
-      if (welcomeExploreBtn) {
-        welcomeExploreBtn.focus();
-      }
-      return;
-    }
-
-    // Diagnostic / Visual Verification query param hook
-    const urlParams = new URLSearchParams(window.location.search);
-    const freezeStage = urlParams.get('freeze');
-    if (freezeStage) {
-      if (freezeStage === 'closed') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-closed';
-          laptopRig.style.transition = 'none';
-        }
-        return;
-      }
-      if (freezeStage === 'opening' || freezeStage === 'halfway') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-opening';
-          laptopRig.style.transition = 'none';
-        }
-        return;
-      }
-      if (freezeStage === 'opened') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-opened';
-          laptopRig.style.transition = 'none';
-        }
-        return;
-      }
-      if (freezeStage === 'enter') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-opened';
-          laptopRig.style.transition = 'none';
-        }
-        if (kbEnterKey) kbEnterKey.classList.add('pressed');
-        return;
-      }
-      if (freezeStage === 'pulse') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-opened';
-          laptopRig.style.transition = 'none';
-        }
-        if (kbTravelPulse) kbTravelPulse.classList.add('traveling');
-        return;
-      }
-      if (freezeStage === 'open' || freezeStage === 'illuminated') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-opened';
-          laptopRig.style.transition = 'none';
-        }
-        if (laptopDisplay) laptopDisplay.classList.add('illuminated');
-        if (displayComp) displayComp.classList.add('active');
-        if (studioBackdrop) studioBackdrop.classList.add('screen-lit');
-        return;
-      }
-      if (freezeStage === 'anticipation') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig scene-opened';
-          laptopRig.style.transition = 'none';
-        }
-        if (laptopDisplay) laptopDisplay.classList.add('illuminated', 'anticipating');
-        if (displayComp) displayComp.classList.add('active');
-        if (studioBackdrop) studioBackdrop.classList.add('screen-lit');
-        return;
-      }
-      if (freezeStage === 'dive') {
-        if (laptopRig) {
-          laptopRig.className = 'laptop-rig diving';
-          laptopRig.style.transition = 'none';
-        }
-        if (laptopDisplay) laptopDisplay.classList.add('illuminated', 'anticipating');
-        if (displayComp) displayComp.classList.add('active');
-        if (studioBackdrop) studioBackdrop.classList.add('screen-lit');
-        return;
-      }
-      if (freezeStage === 'welcome') {
-        if (introWelcomeScreen) {
-          introWelcomeScreen.classList.add('active');
-        }
-        return;
-      }
-    }
-
-    // =========================================================================
-    // SCENE 1 (0.2s – 1.6s): Physical Lid Opens on Hinge in 3/4 Studio View
-    // Starts directly in place at 3/4 studio angle (NO arrival from right side)
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (laptopRig) {
-        laptopRig.classList.remove('scene-closed');
-        laptopRig.classList.add('scene-opening');
-      }
-    }, 200));
-
-    // =========================================================================
-    // SCENE 2 (1.7s – 2.3s): Camera Glides Smoothly to Face Display Center
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (laptopRig) {
-        laptopRig.classList.remove('scene-opening');
-        laptopRig.classList.add('scene-opened');
-      }
-    }, 1700));
-
-    // =========================================================================
-    // SCENE 3 (2.4s – 3.0s): Automatic Enter-Key Press & Light Pulse to Display
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (kbEnterKey) kbEnterKey.classList.add('pressed');
-    }, 2400));
-
-    introTimers.push(setTimeout(() => {
-      if (kbEnterKey) kbEnterKey.classList.remove('pressed');
-      if (kbTravelPulse) kbTravelPulse.classList.add('traveling');
-    }, 2650));
-
-    // =========================================================================
-    // SCENE 4 (3.2s – 4.4s): Screen Illumination, Computational Identity & Ambient Pulse
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (laptopDisplay) laptopDisplay.classList.add('illuminated');
-      if (displayComp) displayComp.classList.add('active');
-      if (studioBackdrop) studioBackdrop.classList.add('screen-lit');
-    }, 3200));
-
-    // =========================================================================
-    // SCENE 5 (4.4s – 5.6s): Anticipation Glow, Inward Rays & Particle Convergence
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (laptopDisplay) laptopDisplay.classList.add('anticipating');
-    }, 4400));
-
-    // =========================================================================
-    // SCENE 6 (5.6s – 6.8s): Camera Dives into Display Center -> Perspective Cobalt Tunnel
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (laptopRig) laptopRig.classList.add('diving');
-    }, 5600));
-
-    introTimers.push(setTimeout(() => {
-      if (cobaltTunnel) cobaltTunnel.classList.add('active');
-    }, 6200));
-
-    // =========================================================================
-    // STAGE 7 (6.8s): Seamless Reveal of Swiss Editorial Welcome Screen
-    // =========================================================================
-    introTimers.push(setTimeout(() => {
-      if (introWelcomeScreen) {
-        introWelcomeScreen.classList.add('active');
-      }
-      if (welcomeExploreBtn) {
-        welcomeExploreBtn.focus();
-      }
-    }, 6800));
-  }
-
-  // Refresh behavior: Every full page refresh restarts the cinematic intro from its first frame.
-  // Normal in-page navigation (clicking anchor links) does not reload the page or restart the intro.
-  runCinematicIntro();
-
-  // Manual Play Intro Control (fallback when browser blocks autoplay)
-  if (introPlayBtn) {
-    introPlayBtn.addEventListener('click', () => {
-      if (laptopScreenVideo) {
-        laptopScreenVideo.play().then(() => {
-          introPlayBtn.classList.add('hidden');
-        }).catch(() => {});
+    enter.addEventListener('click',activate);
+    key.addEventListener('click',activate);
+    skip.addEventListener('click',finish);
+    document.getElementById('footer-replay-btn').addEventListener('click',play);
+    document.addEventListener('keydown',event => {
+      if (!introActive || event.isComposing) return;
+      if (event.key==='Escape') finish();
+      if (event.key==='Enter' && event.target!==skip) {
+        event.preventDefault();
+        if (!event.repeat) activate();
       }
     });
-  }
-
-  // =========================================================================
-  // SINGLE SWISS EDITORIAL THEME ENFORCEMENT (Phase 15.3)
-  // =========================================================================
-  // Clear any legacy saved theme so visitors always enjoy the warm Swiss Editorial design
-  try {
-    localStorage.removeItem('portfolio_theme');
-  } catch (_) {}
-  document.documentElement.setAttribute('data-theme', 'editorial');
-  document.body.setAttribute('data-theme', 'editorial');
-
-  // =========================================================================
-  // WELCOME REEL PROJECTS CONFIGURATION & INTERACTION
-  // Loaded from data/projects.js for clean content separation
-  // =========================================================================
-  const WELCOME_REEL_PROJECTS = (typeof window !== 'undefined' && window.WELCOME_REEL_PROJECTS)
-    ? window.WELCOME_REEL_PROJECTS
-    : [];
-
-  // Wire Welcome Reel Card Click Interactions (Dismiss Intro & Scroll to Project)
-  const welcomeReelCards = document.querySelectorAll('.welcome-reel-card');
-  welcomeReelCards.forEach((card) => {
-    card.addEventListener('click', (e) => {
-      e.preventDefault();
-      const targetId = card.getAttribute('data-project-id');
-      if (targetId) {
-        finishIntro(false, false, targetId);
-      }
+    window.addEventListener('resize',() => {
+      if (!introActive) return;
+      if (page.classList.contains('projected')) finish();
+      else resize();
     });
-  });
-
-  // Stage C Primary Action: Explore Portfolio Button (Enters Swiss Editorial Portfolio)
-  if (welcomeExploreBtn) {
-    welcomeExploreBtn.addEventListener('click', () => finishIntro(false, false));
-  }
-
-  // Stage C Secondary Action: Skip Directly to Projects
-  if (welcomeSkipBtn) {
-    welcomeSkipBtn.addEventListener('click', () => finishIntro(false, true));
-  }
-
-  function skipToWelcome() {
-    clearIntroTimers();
-    if (laptopRig) {
-      laptopRig.className = 'laptop-rig scene-opened';
-    }
-    if (introWelcomeScreen) {
-      introWelcomeScreen.classList.add('active');
-    }
-    if (welcomeExploreBtn) {
-      welcomeExploreBtn.focus();
-    }
-  }
-
-  // Persistent Top-Right Skip Intro Button
-  if (introSkipBtn) {
-    introSkipBtn.addEventListener('click', () => {
-      if (introWelcomeScreen && !introWelcomeScreen.classList.contains('active')) {
-        skipToWelcome();
-      } else {
-        finishIntro(true, false);
-      }
+    motion.addEventListener('change',() => { if (motion.matches) finish(); });
+    let seen = false;
+    try { seen = sessionStorage.getItem('an.workspace'); } catch {}
+    if (!seen && !location.hash) play();
+    root.classList.remove('starting');
+    document.querySelector('#hero .plate-top-bar').addEventListener('click',event => {
+      event.preventDefault();
+      window.goToGallerySlide(4);
+      document.getElementById('projects').scrollIntoView();
     });
   }
-
-  // Global Keyboard Shortcuts (Escape to Skip Intro, Enter on Welcome to Explore Portfolio)
-  document.addEventListener('keydown', (e) => {
-    if (!introActive) return;
-    if (e.key === 'Escape') {
-      if (introWelcomeScreen && !introWelcomeScreen.classList.contains('active')) {
-        skipToWelcome();
-      } else {
-        finishIntro(true, false);
-      }
-    } else if (e.key === 'Enter') {
-      if (introWelcomeScreen && introWelcomeScreen.classList.contains('active')) {
-        // If an interactive child element (button or link) is currently focused, let native event dispatch
-        if (document.activeElement && (document.activeElement.tagName === 'A' || document.activeElement.tagName === 'BUTTON')) {
-          return;
-        }
-        finishIntro(false, false);
-      }
-    }
-  });
-
-  // Replay Intro Trigger (Footer Colophon)
-  function triggerReplay(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    clearIntroTimers();
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    runCinematicIntro();
-  }
-
-  if (footerReplayBtn) footerReplayBtn.addEventListener('click', triggerReplay);
 
   // =========================================================================
   // =========================================================================
@@ -1325,7 +991,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   window.goToGallerySlide = updateGalleryUI;
-
   if (galleryPrevBtn) {
     galleryPrevBtn.addEventListener('click', () => {
       if (currentProjectSlide > 0) {
@@ -1343,7 +1008,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   galleryPills.forEach((pill) => {
-    pill.addEventListener('click', () => {
+    pill.addEventListener('click', event => {
+      event.preventDefault();
       const slideIdx = parseInt(pill.getAttribute('data-slide'), 10);
       if (!isNaN(slideIdx)) {
         updateGalleryUI(slideIdx);
@@ -1451,7 +1117,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Initial gallery position & viewport height synchronization
-  updateGalleryUI(0);
+  const linkedProject = Array.from(galleryPills).find(pill => pill.hash === location.hash);
+  updateGalleryUI(linkedProject ? Number(linkedProject.dataset.slide) : 0);
+  if (linkedProject) document.getElementById('projects').scrollIntoView({behavior:'instant'});
   window.addEventListener('resize', syncGalleryViewportHeight);
   window.addEventListener('load', syncGalleryViewportHeight);
   setTimeout(syncGalleryViewportHeight, 150);
