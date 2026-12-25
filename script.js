@@ -107,41 +107,142 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // Sample the actual wordmark once. Each point starts inside one of the
-  // three chart panels and bends towards a particular stroke of the name.
-  function wordmark(canvas, text) {
-    const ctx = canvas.getContext('2d', {willReadFrequently:true});
-    if (!ctx) return () => {};
-    ctx.scale(2,2);
-    ctx.font = '68px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text,300,145);
-    const pixels = ctx.getImageData(0,0,1200,720).data;
-    ctx.clearRect(0,0,600,360);
-    const dots = [];
-    const step = innerWidth < 680 ? 9 : 7;
-    for (let y=200;y<390;y+=step) {
+  // Draw in display coordinates. The laptop rig and its camera keep their own transforms.
+  function lightPortal(canvas, name) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const compact = innerWidth < 680;
+    const density = compact ? 1 : 1.6;
+    canvas.width = 600*density;
+    canvas.height = 360*density;
+    ctx.scale(density,density);
+    const tau = 2*Math.PI;
+    function smooth(t) {
+      const x = Math.min(1,Math.max(0,t));
+      return x*x*(3-2*x);
+    }
+
+    // Sample the entire wordmark, so light can settle into all its strokes together.
+    const mask = document.createElement('canvas');
+    mask.width = 1200;
+    mask.height = 720;
+    const ink = mask.getContext('2d');
+    if (!ink) return null;
+    ink.scale(2,2);
+    ink.font = '70px Georgia, serif';
+    ink.textAlign = 'center';
+    ink.fillStyle = '#fffaf0';
+    ink.fillText(name,300,200);
+    const pixels = ink.getImageData(0,0,1200,720).data;
+    const sparks = [];
+    const step = compact ? 8 : 6;
+    for (let y=260;y<450;y+=step) {
       for (let x=0;x<1200;x+=step) {
-        if (pixels[(y*1200+x)*4+3]<96) continue;
-        const n = dots.length;
-        const u = (n*.618034)%1, v = (n*.414214)%1;
-        dots.push({x:x/2,y:y/2,fromX:30+540*u,fromY:80+244*v,
-          bend:80*Math.sin(n), delay:x/6200+.1*v});
+        if (pixels[(y*1200+x)*4+3]<105) continue;
+        const i = sparks.length;
+        sparks.push({x:x/2-300,y:y/2-180,phase:tau*((i*.618034)%1),depth:(i*.414214)%1});
       }
     }
-    return t => {
-      ctx.clearRect(0,0,600,360);
-      if (t<0 || t>1.5) return;
-      ctx.fillStyle='#bfddff';
-      ctx.globalAlpha = Math.min(1,t*5,(1.5-t)*2);
-      for (const d of dots) {
-        const f = Math.max(0,Math.min(1,(t-d.delay)/.81));
-        const p = f*f*(3-2*f);
-        const arc = Math.sin(p*Math.PI);
-        const x = d.fromX+(d.x-d.fromX)*p+arc*d.bend;
-        const y = d.fromY+(d.y-d.fromY)*p-arc*42;
-        ctx.fillRect(x,y,2.2+arc,2.2);
+
+    function glow(x,y,r,color,opacity) {
+      const gradient = ctx.createRadialGradient(x,y,0,x,y,r);
+      gradient.addColorStop(0,color);
+      gradient.addColorStop(1,'transparent');
+      ctx.fillStyle = gradient;
+      ctx.globalAlpha = opacity;
+      ctx.fillRect(x-r,y-r,2*r,2*r);
+    }
+
+    // Twist a stack of translucent elliptical contours around the optical axis.
+    // The layers turn at different rates and spread apart as the camera advances.
+    function silk(t,layer,settle) {
+      const strands = compact ? 10 : 18;
+      const samples = compact ? 72 : 112;
+      const phase = t*(layer===1 ? -.67 : .52)+layer*2.1;
+      ctx.save();
+      ctx.rotate(.42*Math.sin(phase)+layer*.44-.55);
+      const tint = ctx.createLinearGradient(-250,-65,255,60);
+      tint.addColorStop(0,'#2025af');
+      tint.addColorStop(.32,'#458aff');
+      tint.addColorStop(.52,'#93ceff');
+      tint.addColorStop(.76,'#9954ff');
+      tint.addColorStop(1,'#4914bd');
+      ctx.strokeStyle = tint;
+      const path = new Path2D();
+      for (let j=0;j<=strands;j++) {
+        const u = j/strands;
+        for (let k=0;k<=samples;k++) {
+          const a = tau*k/samples;
+          const twist = Math.sin(3*a+phase+u*1.7);
+          const radius = 1+.13*twist+.09*Math.sin(2*a-phase*2+u);
+          const x = (168+layer*27+u*70+settle*94)*radius*Math.cos(a);
+          const y = (75+layer*18+u*40+settle*63)*radius*Math.sin(a)
+            + (42-28*settle)*Math.cos(2*a+phase+u*2.3);
+          if (k===0) path.moveTo(x,y);
+          else path.lineTo(x,y);
+        }
+        path.closePath();
+        if (j===0) {
+          ctx.globalAlpha = .42;
+          ctx.lineWidth = 1.35;
+          ctx.stroke(path);
+        }
+      }
+      ctx.globalAlpha = .055;
+      ctx.lineWidth = compact ? 7 : 4;
+      ctx.stroke(path);
+      ctx.globalAlpha = .16;
+      ctx.lineWidth = .6;
+      ctx.stroke(path);
+      ctx.restore();
+    }
+
+    return seconds => {
+      const t = Math.max(0,seconds);
+      const waking = smooth(t/1.4);
+      const settle = smooth((t-2.25)/1.65);
+      const solid = smooth((t-3.48)/.84);
+      const opening = smooth((t-5.88)/1.28);
+      ctx.save();
+      ctx.fillStyle = '#030619';
+      ctx.fillRect(0,0,600,360);
+      ctx.translate(300,180);
+      ctx.globalCompositeOperation = 'lighter';
+      glow(-116,52,307,'#113ea9',.4+waking*.32);
+      glow(163,-69,230,'#6921c8',.22+waking*.31);
+      ctx.scale(.28+.72*waking+opening*1.1,.28+.72*waking+opening*1.1);
+      for (let i=0;i<3;i++) silk(t,i,settle);
+      glow(0,0,130,'#85bcff',.78*(1-waking));
+      glow(0,0,34,'#ffffff',.94*(1-waking));
+
+      ctx.fillStyle = '#b3dbff';
+      for (const s of sparks) {
+        if (solid===1) break;
+        const p = smooth((t-2.08-s.depth*.62)/1.26);
+        const angle = s.phase+t*(.32+s.depth*.28)+p*1.4;
+        const r = 112+135*s.depth+24*Math.sin(3*angle+t);
+        const x = (1-p)*r*Math.cos(angle)+p*s.x;
+        const y = (1-p)*r*.61*Math.sin(angle)+p*s.y;
+        const dot = .4+s.depth*1.2+p*.9;
+        ctx.globalAlpha = (.12+s.depth*.42+p*.42)*(1-solid);
+        ctx.fillRect(x,y,dot,dot);
+      }
+      ctx.restore();
+
+      // Project the same sampled lettering sharply, then carry it into the light.
+      ctx.save();
+      ctx.translate(300,180);
+      ctx.scale(1+opening*.39,1+opening*.39);
+      ctx.globalAlpha = solid*(1-smooth(opening*1.42));
+      ctx.drawImage(mask,-300,-180,600,360);
+      ctx.restore();
+      if (opening>0) {
+        ctx.save();
+        glow(300,180,50+opening*510,'#fff2d9',opening);
+        ctx.globalAlpha = smooth((opening-.28)/.72)*.92;
+        ctx.fillStyle = '#f2efe7';
+        ctx.fillRect(0,0,600,360);
+        ctx.restore();
       }
     };
   }
@@ -159,11 +260,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const rig = intro.querySelector('.laptop-rig');
     const display = intro.querySelector('.laptop-display');
     const key = intro.querySelector('.kb-enter-key');
-    const name = intro.querySelector('.resolve');
-    let paintName = () => {};
-    if (!prefersReducedMotion) {
-      try { paintName = wordmark(intro.querySelector('.constellation'),name.textContent); } catch {}
-    }
+    let paintPortal;
+    const surface = display.querySelector('.light-portal');
+    const fallbackName = display.querySelector('.screen-name');
     const explore = document.getElementById('explore-portfolio');
     explore.addEventListener('click', () => {
       page.hidden = true;
@@ -222,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const stage = t<2860 ? 'opening' : t<3170 ? 'ready' : t<3300 ? 'press' : 'lit';
       if (studio.dataset.stage!==stage) studio.dataset.stage = stage;
       key.classList.toggle('pressed', t>=3170 && t<3480);
-      if (t>=6800 && t<8650) paintName((t-6800)/1000);
+      if (paintPortal && t>=3300 && t<10360) paintPortal((t-3300)/1000);
       if (t>=9700) project(t-9700);
       frame = requestAnimationFrame(animate);
     }
@@ -236,7 +335,10 @@ document.addEventListener('DOMContentLoaded', () => {
       page.hidden = false;
       page.inert = true;
       lastGlobe = -100;
-      paintName(-1);
+      if (!motion.matches && !paintPortal) {
+        try { paintPortal = lightPortal(surface,fallbackName.textContent); } catch {}
+        fallbackName.hidden = Boolean(paintPortal);
+      }
       root.classList.add('entering');
       intro.hidden = false;
       intro.focus({preventScroll:true});

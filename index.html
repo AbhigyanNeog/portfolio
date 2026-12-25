@@ -30,7 +30,7 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232449E8'/><text x='16' y='21' font-family='monospace' font-size='14' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'>AN</text></svg>">
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script>
     // Preserve incoming deep links, but replay the opening on an explicit reload.
     const replayOnLoad = !location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload';
@@ -251,41 +251,8 @@
               <!-- Laptop Display Screen -->
               <div class="laptop-display" id="laptop-display">
                 <div class="boot">
-                  <div class="project-story">
-                    <div class="story-bar"><b>Campus Copilot</b><span>Python &nbsp; / &nbsp; Flask</span></div>
-                    <pre class="schedule"><span><em>def</em> schedule(events):</span>
-<span>    end = <i>0</i></span>
-<span>    <em>for</em> e <em>in</em> sorted(events,</span>
-<span>            key=<em>lambda</em> e: e.end):</span>
-<span>        <em>if</em> e.start &gt;= end:</span>
-<span>            <em>yield</em> e</span>
-<span>            end = e.end</span></pre>
-                    <svg class="architecture" viewBox="0 0 590 260" fill="none">
-                      <g stroke="#739dff" stroke-width="2">
-                        <path d="M137 130H220M368 130H397Q410 130 410 117V68Q410 55 423 55H452M397 130Q410 130 410 143V192Q410 205 423 205H452"/>
-                        <rect x="13" y="97" width="124" height="66" rx="12"/>
-                        <rect x="220" y="89" width="148" height="82" rx="12" fill="#2449e8"/>
-                        <rect x="452" y="22" width="127" height="66" rx="12"/>
-                        <rect x="452" y="172" width="127" height="66" rx="12"/>
-                      </g>
-                      <g fill="#fff" text-anchor="middle" font-size="20">
-                        <text x="75" y="137">Events</text><text x="294" y="125">Greedy</text>
-                        <text x="294" y="149">scheduler</text><text x="516" y="62">Itinerary</text>
-                        <text x="516" y="212">Charts</text>
-                      </g>
-                      <path class="stream" d="M137 130H220M368 130H397Q410 130 410 117V68Q410 55 423 55H452M397 130Q410 130 410 143V192Q410 205 423 205H452"/>
-                    </svg>
-                    <div class="project-charts">
-                      <img src="assets/images/campus_copilot_events.png" alt="">
-                      <img src="assets/images/campus_copilot_expenses.png" alt="">
-                      <img src="assets/images/campus_copilot_trend.png" alt="">
-                    </div>
-                  </div>
-                  <canvas class="constellation" width="1200" height="720"></canvas>
-                  <div class="identity">
-                    <div class="resolve">Abhigyan Neog</div>
-                    <div class="discipline">Building software systems<br>and intelligent applications</div>
-                  </div>
+                  <span class="screen-name">Abhigyan Neog</span>
+                  <canvas class="light-portal" aria-hidden="true"></canvas>
                 </div>
               </div>
             </div>
@@ -2651,7 +2618,7 @@
   <script src="data/contact.js"></script>
 
   <!-- Core Portfolio Motion & Interaction Engine -->
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 
   <!-- Certificate Modal Controller for Home Page -->
   <script>
