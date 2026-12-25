@@ -30,14 +30,14 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232449E8'/><text x='16' y='21' font-family='monospace' font-size='14' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'>AN</text></svg>">
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script>
-    try {
-      if (!location.hash && !sessionStorage.getItem('an.workspace')) {
-        document.documentElement.classList.add('starting');
-        setTimeout(() => document.documentElement.classList.remove('starting'), 5000);
-      }
-    } catch {}
+    // Preserve incoming deep links, but replay the opening on an explicit reload.
+    const replayOnLoad = !location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    if (replayOnLoad && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('starting');
+      setTimeout(() => document.documentElement.classList.remove('starting'), 5000);
+    }
   </script>
 </head>
 
@@ -250,18 +250,26 @@
 
               <!-- Laptop Display Screen -->
               <div class="laptop-display" id="laptop-display">
-                <div class="boot">Abhigyan Neog</div>
-                <div class="build">
-                  <pre><b>events.py</b>
-
-<span>def</span> by_end_time(events):
-    <span>return</span> sorted(events,
-        key=lambda e: e.end)</pre>
-                  <div class="pipeline"><strong>Events</strong><i></i><strong>Scheduler</strong><i></i><strong>Charts</strong></div>
-                </div>
-                <div class="charts">
-                  Campus Copilot  /  Event analysis
-                  <img src="assets/images/campus_copilot_events.png" alt="">
+                <div class="boot">
+                  <svg class="signals" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <defs>
+                      <g id="circuit">
+                        <path d="M-10 24H116L168 76H252L300 124H380L413 91H610"/>
+                        <path d="M-10 58H90L150 118H216L278 180H610"/>
+                        <path d="M-10 132H98L171 205H266L325 264H408L475 197H610"/>
+                        <path d="M-10 231H72L154 313H255L290 348H610"/>
+                        <path d="M-10 320H45L96 269H180L216 233H366L459 140H610"/>
+                        <path d="M-10 166H65L121 222H198L307 113H359L441 31H610"/>
+                      </g>
+                    </defs>
+                    <use href="#circuit" stroke="currentColor" opacity=".38"/>
+                    <use href="#circuit" class="packets" stroke="currentColor"/>
+                    <use href="#circuit" class="packets fast" stroke="currentColor"/>
+                  </svg>
+                  <div class="identity">
+                    <div class="resolve">Abhigyan Neog</div>
+                    <div class="discipline">Software development</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -269,10 +277,6 @@
         </div>
       </div>
     </div>
-      <div class="invitation" aria-live="polite" hidden>
-        <p>Press Enter to enter my workspace</p>
-        <button type="button" id="enter-portfolio">Enter portfolio <span aria-hidden="true">↵</span></button>
-      </div>
     </div>
     <button type="button" id="intro-skip-btn">Skip intro</button>
   </aside>
@@ -354,14 +358,12 @@
     <!-- HERO SECTION (SWISS EDITORIAL ARCHITECTURE) -->
     <!-- ================================================================= -->
     <section class="section-hero hero-swiss-editorial" id="hero" tabindex="-1">
+      <div class="hero-circuit" aria-hidden="true"></div>
       <div class="container hero-container">
         <div class="hero-editorial-layout">
-
-          <!-- Left Column: Primary Typography & Identity -->
-          <div class="hero-copy-column" data-reveal="fade-up">
-            <h1 class="hero-editorial-headline">
-              Abhigyan Neog
-            </h1>
+          <div class="hero-copy-column">
+            <p class="work-label">Abhigyan Neog <span>/</span> Selected works</p>
+            <h1 class="hero-editorial-headline">Hi, I’m Abhigyan.</h1>
 
             <p class="hero-supporting-headline">
               I build software for security, automation and data analysis.
@@ -394,25 +396,10 @@
             </div>
           </div>
 
-          <!-- Right Column: Featured Project Visual Plate -->
-          <div class="hero-showcase-column" data-reveal="fade-up" data-delay="150">
-            <div class="hero-featured-plate">
-              <a class="plate-top-bar" href="#project-tracex"><strong>TRACE-X</strong> / Cybersecurity ↗</a>
-              <div class="plate-media-wrap">
-                <img class="plate-image" src="assets/images/tracex-map.webp" alt="Blue network map from the TRACE-X project presentation">
-              </div>
+            <div class="work-reel">
+              <div class="work-window" aria-label="Selected project previews"></div>
+              <button class="motion-toggle" type="button">Pause motion</button>
             </div>
-          </div>
-
-        </div>
-
-        <!-- Subtle Editorial Scroll Cue -->
-        <div class="hero-scroll-cue-wrap">
-          <a href="#projects" class="hero-scroll-cue-link magnetic-target" aria-label="Scroll down to work">
-            <span class="cue-line-vermilion"></span>
-            <span class="cue-label-text">Scroll to explore</span>
-            <span class="cue-chevron" aria-hidden="true">↓</span>
-          </a>
         </div>
       </div>
     </section>
@@ -1007,8 +994,8 @@
 
                       <!-- Phase 8 & 10 Interactive Preview Tabs -->
                       <div class="project-preview-tabs" role="tablist" aria-label="TRACE-X Platform Views">
-                        <button class="preview-tab-btn active" data-tab-group="tracex" data-tab-target="tracex-map"
-                          role="tab" aria-selected="true">
+                        <button class="preview-tab-btn" data-tab-group="tracex" data-tab-target="tracex-map"
+                          role="tab" aria-selected="false">
                           <span class="tab-dot"></span>Geospatial Heatmap
                         </button>
                         <button class="preview-tab-btn" data-tab-group="tracex" data-tab-target="tracex-mule" role="tab"
@@ -1019,14 +1006,14 @@
                           aria-selected="false">
                           <span class="tab-dot"></span>XAI Risk Rationale
                         </button>
-                        <button class="preview-tab-btn" data-tab-group="tracex" data-tab-target="tracex-video"
-                          role="tab" aria-selected="false">
+                        <button class="preview-tab-btn active" data-tab-group="tracex" data-tab-target="tracex-video"
+                          role="tab" aria-selected="true">
                           <span class="tab-dot"></span>Video Walkthrough
                         </button>
                       </div>
 
                       <!-- View 1: Geospatial Heatmap -->
-                      <div class="preview-view-panel active" id="tracex-map">
+                      <div class="preview-view-panel" id="tracex-map">
                         <div class="preview-media-container">
                           <img src="assets/images/tracex_hero.png" alt="TRACE-X Command Center Interface"
                             class="preview-img" loading="lazy">
@@ -1126,10 +1113,10 @@
                       </div>
 
                       <!-- View 4: Live Threat Stream Video Walkthrough -->
-                      <div class="preview-view-panel" id="tracex-video">
+                      <div class="preview-view-panel active" id="tracex-video">
                         <div class="preview-media-container video-container">
                           <video class="project-inline-video" preload="none" playsinline muted loop
-                            poster="assets/images/tracex_hero.png" src="assets/videos/tracex_world_map.mp4"></video>
+                            poster="assets/images/tracex-map.webp" src="assets/videos/tracex_world_map.mp4"></video>
                           <div class="video-overlay-ctrls">
                             <button class="video-play-toggle-btn" type="button"
                                 aria-label="Play/Pause TRACE-X demo video">
@@ -2614,7 +2601,7 @@
   <script src="data/contact.js"></script>
 
   <!-- Core Portfolio Motion & Interaction Engine -->
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 
   <!-- Certificate Modal Controller for Home Page -->
   <script>

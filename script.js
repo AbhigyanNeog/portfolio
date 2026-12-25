@@ -104,17 +104,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const rig = intro.querySelector('.laptop-rig');
     const display = intro.querySelector('.laptop-display');
     const key = intro.querySelector('.kb-enter-key');
-    const invite = intro.querySelector('.invitation');
-    const enter = document.getElementById('enter-portfolio');
+    const name = intro.querySelector('.resolve');
+    const letters = Array.from(name.textContent, (character,index) => {
+      const glyph = document.createElement('span');
+      glyph.textContent = character;
+      glyph.style.setProperty('--order',index);
+      return glyph;
+    });
+    name.replaceChildren(...letters);
     const skip = document.getElementById('intro-skip-btn');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const root = document.documentElement;
     let frame, size, draw;
     function resize() {
       const h = studio.clientHeight;
-      size = Math.min(1.16, studio.clientWidth/850, (h-(h<=480 ? 145 : 280))/545);
+      size = Math.min(1.16, studio.clientWidth/894, (h-(h<=480 ? 74 : 142))/560);
       studio.style.setProperty('--size',size);
-      studio.style.setProperty('--half',size*275+'px');
+
     }
     const ease = n => n*n*(3-2*n);
     const progress = (t,start,duration) => ease(Math.min(1,Math.max(0,(t-start)/duration)));
@@ -129,28 +135,35 @@ document.addEventListener('DOMContentLoaded', () => {
       page.classList.remove('projected');
       page.style.cssText = '';
       root.classList.remove('entering');
-      try { sessionStorage.setItem('an.workspace','1'); } catch {}
+      studio.dataset.stage = 'idle';
+      window.scrollTo({top:0,behavior:'instant'});
       document.getElementById('hero').focus({preventScroll:true});
     }
 
-    function open(t) {
-      const appear = progress(t,1400,820);
-      const lift = progress(t,2180,1460);
-      if (draw && appear < 1) draw(t/2200,progress(t,850,1300));
-      canvas.style.opacity = 1-appear;
-      camera.style.opacity = appear;
-      camera.style.transform = 'scale('+size*(.4+.6*appear)+')';
-      rig.style.transform = 'translateY('+(-50+172*lift)+'px) rotateX('+(-30+13*lift)+'deg)';
-      lid.style.transform = 'rotateX('+(-90+107*lift)+'deg) translateZ(-2px)';
-      if (lift===1) {
-        draw = null;
-        camera.style.transform = '';
-        camera.style.transformOrigin = '';
-        studio.dataset.stage = 'ready';
-        invite.hidden = false;
-      } else frame = requestAnimationFrame(now => open(now-start));
+    let start, box;
+    function animate(now) {
+      const t = now-start;
+      const appear = progress(t,1050,930);
+      const lift = progress(t,1800,1450);
+      if (t >= 6850) return finish();
+      if (draw && appear < 1) draw(t/2000,progress(t,650,1310));
+      else draw = null;
+
+      if (t < 5400) {
+        canvas.style.opacity = 1-appear;
+        camera.style.opacity = appear;
+        const push = progress(t,2700,2700);
+        camera.style.transform = 'scale('+size*(.34+.66*appear+.055*push)+')';
+        rig.style.transform = 'translateY('+(-50+172*lift)+'px) rotateX('+(-30+13*lift)+'deg)';
+        lid.style.transform = 'rotateX('+(-90+107*lift)+'deg) translateZ(-2px)';
+      }
+      const stage = t<2860 ? 'opening' : t<3380 ? 'ready' : t<3520 ? 'press' : 'lit';
+      if (studio.dataset.stage!==stage) studio.dataset.stage = stage;
+      key.classList.toggle('pressed', t>=3380 && t<3690);
+      if (t>=5400) project(t-5400);
+      frame = requestAnimationFrame(animate);
     }
-    let start;
+
     function play() {
       if (introActive) return;
       introActive = true;
@@ -161,72 +174,48 @@ document.addEventListener('DOMContentLoaded', () => {
       intro.focus({preventScroll:true});
       studio.dataset.stage = 'opening';
       camera.style.transformOrigin = '';
-      invite.hidden = true;
+      box = null;
       key.classList.remove('pressed');
       resize();
       if (!motion.matches) {
         try { draw = globe(canvas); } catch { draw = null; }
       }
       start = performance.now();
-      open(motion.matches ? 4000 : 0);
+      if (motion.matches) finish();
+      else animate(start);
     }
 
-    // Scale the live page from the measured glass rectangle. Crop excess
-    // height on portrait screens while the camera moves through the bezel.
-    function activate() {
-      if (!introActive || studio.dataset.stage !== 'ready') return;
-      if (motion.matches) return finish();
-      studio.dataset.stage = 'press';
-      key.classList.add('pressed');
-      if (document.activeElement===enter) intro.focus({preventScroll:true});
-      invite.hidden = true;
-      const began = performance.now();
-      let box;
-      function boot(now) {
-        const t = now-began;
-        if (t>=4600) return finish();
-        if (t>230) key.classList.remove('pressed');
-        const stage = t<150 ? 'press' : t<1180 ? 'boot' : t<2380 ? 'code' : 'charts';
-        if (studio.dataset.stage!==stage) studio.dataset.stage = stage;
-        if (t>=3200) {
-          if (!box) {
-            box = display.getBoundingClientRect();
-            const top = (box.top-camera.getBoundingClientRect().top)/size;
-            camera.style.transformOrigin = '50% '+top+'px';
-            camera.style.setProperty('--offset', (size-1)*(top-210)+'px');
-          }
-          const zoom = progress(t,3470,1130);
-          const width = box.width + (innerWidth-box.width)*zoom;
-          const height = box.height + (innerHeight-box.height)*zoom;
-          const scale = width/innerWidth;
-          const y = box.top*(1-zoom);
-          page.classList.add('projected');
-          page.style.opacity = progress(t,3200,350);
-          if (box.height/box.width > innerHeight/innerWidth) {
-            page.style.height = Math.max(innerHeight,height/scale)+'px';
-          }
-          page.style.clipPath = 'inset(0 0 '+Math.max(0,innerHeight-height/scale)+'px)';
-          page.style.transform = 'translateY('+y+'px) scale('+scale+')';
-          // Expand the bezel around the same rectangle, keeping text undistorted.
-          const factor = size*Math.max(width/box.width,height/box.height);
-          studio.classList.toggle('through-glass', t>=3470);
-          camera.style.transform = 'translateY(calc(var(--offset) - '+(box.top-y)+'px)) scale('+factor+')';
-        }
-        frame = requestAnimationFrame(boot);
+    // Project the real responsive homepage from the glass into the viewport.
+    function project(t) {
+      const base = size*1.055;
+      if (!box) {
+        box = display.getBoundingClientRect();
+        const top = (box.top-camera.getBoundingClientRect().top)/base;
+        camera.style.transformOrigin = '50% '+top+'px';
+        camera.style.setProperty('--offset', (base-1)*(top-210)+'px');
       }
-      frame = requestAnimationFrame(boot);
+      const zoom = progress(t,0,1450);
+      const width = box.width + (innerWidth-box.width)*zoom;
+      const height = box.height + (innerHeight-box.height)*zoom;
+      const scale = width/innerWidth;
+      const y = box.top*(1-zoom);
+      page.classList.add('projected');
+      page.style.opacity = progress(t,0,660);
+      if (box.height/box.width > innerHeight/innerWidth) {
+        page.style.height = Math.max(innerHeight,height/scale)+'px';
+      }
+      page.style.clipPath = 'inset(0 0 '+Math.max(0,innerHeight-height/scale)+'px)';
+      page.style.transform = 'translateY('+y+'px) scale('+scale+')';
+      // Expand the bezel around the same rectangle, keeping text undistorted.
+      const factor = base*Math.max(width/box.width,height/box.height);
+      studio.classList.toggle('through-glass', t>=660);
+      camera.style.transform = 'translateY(calc(var(--offset) - '+(box.top-y)+'px)) scale('+factor+')';
     }
-    enter.addEventListener('click',activate);
-    key.addEventListener('click',activate);
     skip.addEventListener('click',finish);
     document.getElementById('footer-replay-btn').addEventListener('click',play);
     document.addEventListener('keydown',event => {
       if (!introActive || event.isComposing) return;
       if (event.key==='Escape') finish();
-      if (event.key==='Enter' && event.target!==skip) {
-        event.preventDefault();
-        if (!event.repeat) activate();
-      }
     });
     window.addEventListener('resize',() => {
       if (!introActive) return;
@@ -234,16 +223,61 @@ document.addEventListener('DOMContentLoaded', () => {
       else resize();
     });
     motion.addEventListener('change',() => { if (motion.matches) finish(); });
-    let seen = false;
-    try { seen = sessionStorage.getItem('an.workspace'); } catch {}
-    if (!seen && !location.hash) play();
+    if (replayOnLoad && !motion.matches) play();
     root.classList.remove('starting');
-    document.querySelector('#hero .plate-top-bar').addEventListener('click',event => {
-      event.preventDefault();
-      window.goToGallerySlide(4);
-      document.getElementById('projects').scrollIntoView();
-    });
   }
+
+  // Use the same signal paths on the laptop and in the welcome scene.
+  const hero = document.getElementById('hero');
+  const traces = document.querySelector('.signals').cloneNode(true);
+  traces.querySelector('#circuit').id = 'welcome-circuit';
+  traces.querySelectorAll('use').forEach(line => line.setAttribute('href','#welcome-circuit'));
+  hero.querySelector('.hero-circuit').append(traces);
+
+  const reel = hero.querySelector('.work-window');
+  const toggle = hero.querySelector('.motion-toggle');
+  const list = document.createElement('div');
+  list.className = 'work-list';
+  for (const project of window.WELCOME_REEL_PROJECTS || []) {
+    const link = document.createElement('a');
+    link.className = 'work-item';
+    link.href = '#' + project.id;
+    const preview = document.createElement('img');
+    preview.src = project.image;
+    preview.alt = '';
+    const details = document.createElement('span');
+    const category = document.createElement('small');
+    category.textContent = String(project.order).padStart(2,'0') + '  /  ' + project.tag;
+    const title = document.createElement('strong');
+    title.textContent = window.PROJECTS_DATA[project.order-1].shortTitle;
+    const summary = document.createElement('span');
+    summary.textContent = project.desc;
+    details.append(category,title,summary);
+    link.append(preview,details);
+    list.append(link);
+  }
+  const track = document.createElement('div');
+  track.className = 'work-track';
+  const copy = list.cloneNode(true);
+  copy.setAttribute('aria-hidden','true');
+  copy.querySelectorAll('a').forEach(a => a.tabIndex = -1);
+  track.append(list,copy);
+  reel.append(track);
+  reel.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const index = Array.from(galleryPills).findIndex(pill => pill.hash === link.hash);
+    if (index < 0) return;
+    updateGalleryUI(index);
+    document.getElementById('projects').scrollIntoView();
+    galleryPills[index].focus({preventScroll:true});
+  });
+  toggle.addEventListener('click', () => {
+    const paused = hero.classList.toggle('paused');
+    toggle.textContent = paused ? 'Resume motion' : 'Pause motion';
+    reel.scrollTop = 0;
+  });
 
   // =========================================================================
   // =========================================================================
@@ -956,8 +990,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const isActive = idx === currentProjectSlide;
       pill.classList.toggle('active', isActive);
       pill.setAttribute('aria-selected', isActive ? 'true' : 'false');
-      if (isActive) {
-        pill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      if (isActive && !introActive) {
+        const strip = pill.parentElement;
+        strip.scrollTo({left:pill.offsetLeft-strip.offsetLeft-(strip.clientWidth-pill.offsetWidth)/2,
+          behavior:prefersReducedMotion ? 'instant' : 'smooth'});
+
       }
     });
 
@@ -1119,7 +1156,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initial gallery position & viewport height synchronization
   const linkedProject = Array.from(galleryPills).find(pill => pill.hash === location.hash);
   updateGalleryUI(linkedProject ? Number(linkedProject.dataset.slide) : 0);
-  if (linkedProject) document.getElementById('projects').scrollIntoView({behavior:'instant'});
+  if (linkedProject && !introActive) document.getElementById('projects').scrollIntoView({behavior:'instant'});
   window.addEventListener('resize', syncGalleryViewportHeight);
   window.addEventListener('load', syncGalleryViewportHeight);
   setTimeout(syncGalleryViewportHeight, 150);
