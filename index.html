@@ -30,7 +30,7 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232449E8'/><text x='16' y='21' font-family='monospace' font-size='14' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'>AN</text></svg>">
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script>
     // Preserve incoming deep links, but replay the opening on an explicit reload.
     const replayOnLoad = !location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload';
@@ -251,24 +251,40 @@
               <!-- Laptop Display Screen -->
               <div class="laptop-display" id="laptop-display">
                 <div class="boot">
-                  <svg class="signals" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <defs>
-                      <g id="circuit">
-                        <path d="M-10 24H116L168 76H252L300 124H380L413 91H610"/>
-                        <path d="M-10 58H90L150 118H216L278 180H610"/>
-                        <path d="M-10 132H98L171 205H266L325 264H408L475 197H610"/>
-                        <path d="M-10 231H72L154 313H255L290 348H610"/>
-                        <path d="M-10 320H45L96 269H180L216 233H366L459 140H610"/>
-                        <path d="M-10 166H65L121 222H198L307 113H359L441 31H610"/>
+                  <div class="project-story">
+                    <div class="story-bar"><b>Campus Copilot</b><span>Python &nbsp; / &nbsp; Flask</span></div>
+                    <pre class="schedule"><span><em>def</em> schedule(events):</span>
+<span>    end = <i>0</i></span>
+<span>    <em>for</em> e <em>in</em> sorted(events,</span>
+<span>            key=<em>lambda</em> e: e.end):</span>
+<span>        <em>if</em> e.start &gt;= end:</span>
+<span>            <em>yield</em> e</span>
+<span>            end = e.end</span></pre>
+                    <svg class="architecture" viewBox="0 0 590 260" fill="none">
+                      <g stroke="#739dff" stroke-width="2">
+                        <path d="M137 130H220M368 130H397Q410 130 410 117V68Q410 55 423 55H452M397 130Q410 130 410 143V192Q410 205 423 205H452"/>
+                        <rect x="13" y="97" width="124" height="66" rx="12"/>
+                        <rect x="220" y="89" width="148" height="82" rx="12" fill="#2449e8"/>
+                        <rect x="452" y="22" width="127" height="66" rx="12"/>
+                        <rect x="452" y="172" width="127" height="66" rx="12"/>
                       </g>
-                    </defs>
-                    <use href="#circuit" stroke="currentColor" opacity=".38"/>
-                    <use href="#circuit" class="packets" stroke="currentColor"/>
-                    <use href="#circuit" class="packets fast" stroke="currentColor"/>
-                  </svg>
+                      <g fill="#fff" text-anchor="middle" font-size="20">
+                        <text x="75" y="137">Events</text><text x="294" y="125">Greedy</text>
+                        <text x="294" y="149">scheduler</text><text x="516" y="62">Itinerary</text>
+                        <text x="516" y="212">Charts</text>
+                      </g>
+                      <path class="stream" d="M137 130H220M368 130H397Q410 130 410 117V68Q410 55 423 55H452M397 130Q410 130 410 143V192Q410 205 423 205H452"/>
+                    </svg>
+                    <div class="project-charts">
+                      <img src="assets/images/campus_copilot_events.png" alt="">
+                      <img src="assets/images/campus_copilot_expenses.png" alt="">
+                      <img src="assets/images/campus_copilot_trend.png" alt="">
+                    </div>
+                  </div>
+                  <canvas class="constellation" width="1200" height="720"></canvas>
                   <div class="identity">
                     <div class="resolve">Abhigyan Neog</div>
-                    <div class="discipline">Software development</div>
+                    <div class="discipline">Building software systems<br>and intelligent applications</div>
                   </div>
                 </div>
               </div>
@@ -280,6 +296,24 @@
     </div>
     <button type="button" id="intro-skip-btn">Skip intro</button>
   </aside>
+
+  <div id="welcome" hidden tabindex="-1" role="region" aria-label="Portfolio welcome">
+    <div class="hero-container">
+      <div class="hero-editorial-layout">
+        <div class="hero-copy-column">
+          <p class="work-label">Abhigyan Neog <span>/</span> Selected works</p>
+          <h1 class="hero-editorial-headline">Hi, I’m Abhigyan.</h1>
+          <p class="hero-editorial-description">I’m a Computer Science undergraduate at CHRIST University. I build practical software systems, intelligent applications, and explore how engineering can solve real problems.</p>
+          <button id="explore-portfolio" class="btn btn-editorial-primary" type="button">Explore Portfolio <span aria-hidden="true">→</span></button>
+          <div class="welcome-actions">
+            <a class="btn btn-editorial-secondary" href="assets/resume/resume.pdf" download="resume.pdf">Download résumé</a>
+            <button class="motion-toggle" type="button">Pause motion</button>
+          </div>
+        </div>
+        <div class="work-window" aria-label="Selected projects"></div>
+      </div>
+    </div>
+  </div>
 
   <div id="portfolio">
   <!-- Top Scroll Progress Bar -->
@@ -358,12 +392,28 @@
     <!-- HERO SECTION (SWISS EDITORIAL ARCHITECTURE) -->
     <!-- ================================================================= -->
     <section class="section-hero hero-swiss-editorial" id="hero" tabindex="-1">
-      <div class="hero-circuit" aria-hidden="true"></div>
+      <div class="hero-circuit" aria-hidden="true">
+                  <svg class="signals" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <defs>
+                      <g id="circuit">
+                        <path d="M-10 24H116L168 76H252L300 124H380L413 91H610"/>
+                        <path d="M-10 58H90L150 118H216L278 180H610"/>
+                        <path d="M-10 132H98L171 205H266L325 264H408L475 197H610"/>
+                        <path d="M-10 231H72L154 313H255L290 348H610"/>
+                        <path d="M-10 320H45L96 269H180L216 233H366L459 140H610"/>
+                        <path d="M-10 166H65L121 222H198L307 113H359L441 31H610"/>
+                      </g>
+                    </defs>
+                    <use href="#circuit" stroke="currentColor" opacity=".38"/>
+                    <use href="#circuit" class="packets" stroke="currentColor"/>
+                    <use href="#circuit" class="packets fast" stroke="currentColor"/>
+                  </svg>
+      </div>
       <div class="container hero-container">
         <div class="hero-editorial-layout">
           <div class="hero-copy-column">
             <p class="work-label">Abhigyan Neog <span>/</span> Selected works</p>
-            <h1 class="hero-editorial-headline">Hi, I’m Abhigyan.</h1>
+            <h1 class="hero-editorial-headline">Abhigyan Neog</h1>
 
             <p class="hero-supporting-headline">
               I build software for security, automation and data analysis.
@@ -2601,7 +2651,7 @@
   <script src="data/contact.js"></script>
 
   <!-- Core Portfolio Motion & Interaction Engine -->
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 
   <!-- Certificate Modal Controller for Home Page -->
   <script>

@@ -42,10 +42,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     ctx.scale(ratio, ratio);
     const hubs = [[77,13],[55,25],[12,48],[104,1],[140,36],[31,-25],[116,40],[151,-32]];
-    return (t, push) => {
+    const stars = Array.from({length:mobile?32:86}, (_,n) =>
+      [w*((n*.618034)%1),h*((n*.414214)%1),.4+(n%9)*.15]);
+    return (t, push, lift) => {
       ctx.clearRect(0,0,w,h);
-      const r = Math.min(w*.39,h*.34) * (1 + push * (mobile ? .7 : 1.65));
-      const angle = 40 + t*25;
+      ctx.fillStyle='#b4ceff';
+      for (const [x,y,depth] of stars) {
+        const drift = depth*(push*12+lift*25+t*2);
+        ctx.globalAlpha = .32+.15*Math.sin(t*3+y);
+        ctx.fillRect(x+drift*(x/w-.5),y-drift,depth,depth);
+      }
+      ctx.globalAlpha = 1;
+      const r = Math.min(w*.39,h*.34) * (1 + push*.34 + lift*.52);
+      const angle = 44 + push*21 + t*6;
       function project(lon,lat) {
         const a = (lon-angle)*rad, b = lat*rad;
         const z = Math.cos(a)*Math.cos(b);
@@ -53,12 +62,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const [x,y] = project(...hubs[0]);
       ctx.save();
-      ctx.translate(w/2-x*push,h/2-y*push);
+      ctx.translate(w/2-x*push*(1-lift),h/2-y*push-h*.07*lift);
+      ctx.shadowColor='#386aff';
+      ctx.shadowBlur=16+25*lift;
       const light = ctx.createRadialGradient(-r*.4,-r*.5,0,0,0,r);
       light.addColorStop(0,'#112f74'); light.addColorStop(.91,'#050f29'); light.addColorStop(1,'#163e99');
       ctx.fillStyle = light;
       ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#719bff'; ctx.stroke();
+      ctx.strokeStyle='#719bff'; ctx.stroke(); ctx.shadowBlur=0;
       ctx.strokeStyle='#769aff36';
       ctx.beginPath();
       for (let i=-180;i<180;i+=20) {
@@ -84,6 +95,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const [u,v,z] = project(...p);
         if (z<0) continue;
         ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+u)/2,(y+v)/2-r*.16,u,v); ctx.stroke();
+        const f = (t*.65+p[0]/180)%1;
+        const px = x+(u-x)*f, py = y+(v-y)*f-.32*r*f*(1-f);
+        ctx.beginPath(); ctx.arc(px,py,2,0,7); ctx.fill();
         ctx.beginPath(); ctx.arc(u,v,2.6,0,7); ctx.fill();
       }
       ctx.shadowColor='#659aff'; ctx.shadowBlur=16;
@@ -93,10 +107,51 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  // Sample the actual wordmark once. Each point starts inside one of the
+  // three chart panels and bends towards a particular stroke of the name.
+  function wordmark(canvas, text) {
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    if (!ctx) return () => {};
+    ctx.scale(2,2);
+    ctx.font = '68px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text,300,145);
+    const pixels = ctx.getImageData(0,0,1200,720).data;
+    ctx.clearRect(0,0,600,360);
+    const dots = [];
+    const step = innerWidth < 680 ? 9 : 7;
+    for (let y=200;y<390;y+=step) {
+      for (let x=0;x<1200;x+=step) {
+        if (pixels[(y*1200+x)*4+3]<96) continue;
+        const n = dots.length;
+        const u = (n*.618034)%1, v = (n*.414214)%1;
+        dots.push({x:x/2,y:y/2,fromX:30+540*u,fromY:80+244*v,
+          bend:80*Math.sin(n), delay:x/6200+.1*v});
+      }
+    }
+    return t => {
+      ctx.clearRect(0,0,600,360);
+      if (t<0 || t>1.5) return;
+      ctx.fillStyle='#bfddff';
+      ctx.globalAlpha = Math.min(1,t*5,(1.5-t)*2);
+      for (const d of dots) {
+        const f = Math.max(0,Math.min(1,(t-d.delay)/.81));
+        const p = f*f*(3-2*f);
+        const arc = Math.sin(p*Math.PI);
+        const x = d.fromX+(d.x-d.fromX)*p+arc*d.bend;
+        const y = d.fromY+(d.y-d.fromY)*p-arc*42;
+        ctx.fillRect(x,y,2.2+arc,2.2);
+      }
+    };
+  }
+
+  const welcome = document.getElementById('welcome');
+  const portfolio = document.getElementById('portfolio');
   let introActive = false;
   const intro = document.getElementById('cinematic-intro');
   if (intro) {
-    const page = document.getElementById('portfolio');
+    const page = welcome;
     const studio = intro.querySelector('.studio');
     const canvas = document.getElementById('earth');
     const camera = intro.querySelector('.intro-viewport-3d');
@@ -105,13 +160,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const display = intro.querySelector('.laptop-display');
     const key = intro.querySelector('.kb-enter-key');
     const name = intro.querySelector('.resolve');
-    const letters = Array.from(name.textContent, (character,index) => {
-      const glyph = document.createElement('span');
-      glyph.textContent = character;
-      glyph.style.setProperty('--order',index);
-      return glyph;
+    let paintName = () => {};
+    if (!prefersReducedMotion) {
+      try { paintName = wordmark(intro.querySelector('.constellation'),name.textContent); } catch {}
+    }
+    const explore = document.getElementById('explore-portfolio');
+    explore.addEventListener('click', () => {
+      page.hidden = true;
+      portfolio.inert = false;
+      portfolio.classList.add('explored');
+      window.scrollTo({top:0,behavior:'instant'});
+      document.getElementById('hero').focus({preventScroll:true});
+      syncGalleryViewportHeight();
     });
-    name.replaceChildren(...letters);
     const skip = document.getElementById('intro-skip-btn');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const root = document.documentElement;
@@ -137,30 +198,32 @@ document.addEventListener('DOMContentLoaded', () => {
       root.classList.remove('entering');
       studio.dataset.stage = 'idle';
       window.scrollTo({top:0,behavior:'instant'});
-      document.getElementById('hero').focus({preventScroll:true});
+      page.focus({preventScroll:true});
     }
 
-    let start, box;
+    let start, box, lastGlobe;
     function animate(now) {
       const t = now-start;
       const appear = progress(t,1050,930);
       const lift = progress(t,1800,1450);
-      if (t >= 6850) return finish();
-      if (draw && appear < 1) draw(t/2000,progress(t,650,1310));
-      else draw = null;
-
-      if (t < 5400) {
-        canvas.style.opacity = 1-appear;
+      if (t >= 11150) return finish();
+      if (draw && t-lastGlobe > (innerWidth<680?50:33)) {
+        draw(t/2000,progress(t,650,1310),lift);
+        lastGlobe = t;
+      }
+      if (t < 9700) {
+        canvas.style.opacity = 1-.7*appear+.18*lift-.28*progress(t,3320,1800);
         camera.style.opacity = appear;
-        const push = progress(t,2700,2700);
+        const push = progress(t,2700,7000);
         camera.style.transform = 'scale('+size*(.34+.66*appear+.055*push)+')';
         rig.style.transform = 'translateY('+(-50+172*lift)+'px) rotateX('+(-30+13*lift)+'deg)';
         lid.style.transform = 'rotateX('+(-90+107*lift)+'deg) translateZ(-2px)';
       }
-      const stage = t<2860 ? 'opening' : t<3380 ? 'ready' : t<3520 ? 'press' : 'lit';
+      const stage = t<2860 ? 'opening' : t<3170 ? 'ready' : t<3300 ? 'press' : 'lit';
       if (studio.dataset.stage!==stage) studio.dataset.stage = stage;
-      key.classList.toggle('pressed', t>=3380 && t<3690);
-      if (t>=5400) project(t-5400);
+      key.classList.toggle('pressed', t>=3170 && t<3480);
+      if (t>=6800 && t<8650) paintName((t-6800)/1000);
+      if (t>=9700) project(t-9700);
       frame = requestAnimationFrame(animate);
     }
 
@@ -168,7 +231,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (introActive) return;
       introActive = true;
       window.scrollTo({top:0,behavior:'instant'});
+      portfolio.classList.remove('explored');
+      portfolio.inert = true;
+      page.hidden = false;
       page.inert = true;
+      lastGlobe = -100;
+      paintName(-1);
       root.classList.add('entering');
       intro.hidden = false;
       intro.focus({preventScroll:true});
@@ -223,17 +291,11 @@ document.addEventListener('DOMContentLoaded', () => {
       else resize();
     });
     motion.addEventListener('change',() => { if (motion.matches) finish(); });
-    if (replayOnLoad && !motion.matches) play();
+    if (replayOnLoad) play();
     root.classList.remove('starting');
   }
 
-  // Use the same signal paths on the laptop and in the welcome scene.
   const hero = document.getElementById('hero');
-  const traces = document.querySelector('.signals').cloneNode(true);
-  traces.querySelector('#circuit').id = 'welcome-circuit';
-  traces.querySelectorAll('use').forEach(line => line.setAttribute('href','#welcome-circuit'));
-  hero.querySelector('.hero-circuit').append(traces);
-
   const reel = hero.querySelector('.work-window');
   const toggle = hero.querySelector('.motion-toggle');
   const list = document.createElement('div');
@@ -263,6 +325,17 @@ document.addEventListener('DOMContentLoaded', () => {
   copy.querySelectorAll('a').forEach(a => a.tabIndex = -1);
   track.append(list,copy);
   reel.append(track);
+  // The welcome reel is a preview. Only Explore Portfolio unlocks navigation.
+  const previewTrack = track.cloneNode(true);
+  previewTrack.querySelectorAll('a').forEach(link => {
+    link.removeAttribute('href');
+    link.removeAttribute('tabindex');
+  });
+  welcome.querySelector('.work-window').append(previewTrack);
+  welcome.querySelector('.motion-toggle').addEventListener('click', event => {
+    const paused = welcome.classList.toggle('paused');
+    event.currentTarget.textContent = paused ? 'Resume motion' : 'Pause motion';
+  });
   reel.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -1085,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Arrow Keys Navigation when viewing project gallery
   document.addEventListener('keydown', (e) => {
     if (!galleryViewport) return;
-    if (introActive) return;
+    if (introActive || !welcome.hidden) return;
     if (drawerBackdrop && drawerBackdrop.classList.contains('active')) return;
 
     const rect = galleryViewport.getBoundingClientRect();
@@ -1156,7 +1229,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initial gallery position & viewport height synchronization
   const linkedProject = Array.from(galleryPills).find(pill => pill.hash === location.hash);
   updateGalleryUI(linkedProject ? Number(linkedProject.dataset.slide) : 0);
-  if (linkedProject && !introActive) document.getElementById('projects').scrollIntoView({behavior:'instant'});
+  if (linkedProject && welcome.hidden) document.getElementById('projects').scrollIntoView({behavior:'instant'});
   window.addEventListener('resize', syncGalleryViewportHeight);
   window.addEventListener('load', syncGalleryViewportHeight);
   setTimeout(syncGalleryViewportHeight, 150);
