@@ -7106,3 +7106,13 @@ html {
   .welcome-copy p { line-height:1.3; margin-bottom:8px }
   .welcome-actions { margin-top:0 }
 }
+
+/* Reconiq AI project preview */
+.reconiq-preview { padding: clamp(1.5rem, 4vw, 2.75rem); background: radial-gradient(circle at 80% 10%, #155a49, transparent 55%), #06241f; color: #eafff5; min-height: 300px; }
+.reconiq-preview-label { font-size: .7rem; letter-spacing: .16em; color: #8fe5c6; }
+.reconiq-preview h4 { font-size: clamp(2rem, 3vw, 3.1rem); line-height: 1.05; margin: 1.2rem 0; color: #fff; }
+.reconiq-flow { display: flex; flex-wrap: wrap; gap: .5rem; }
+.reconiq-flow span { border: 1px solid #78c9ae; border-radius: 999px; padding: .5rem .75rem; font-size: .76rem; }
+.reconiq-preview-status { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; color: #a9f3d8; font-size: .8rem; }
+.reconiq-preview p { color: #c5e1d7; margin: 1rem 0; }
+.reconiq-preview small { color: #a5c7bb; }
