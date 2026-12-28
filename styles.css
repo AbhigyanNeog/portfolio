@@ -7116,3 +7116,6 @@ html {
 .reconiq-preview-status { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; color: #a9f3d8; font-size: .8rem; }
 .reconiq-preview p { color: #c5e1d7; margin: 1rem 0; }
 .reconiq-preview small { color: #a5c7bb; }
+
+.portfolio-admin-link{display:inline-flex;align-items:center;gap:.45rem;text-decoration:none;margin-inline-start:.6rem;vertical-align:middle}
+.portfolio-admin-link:focus-visible{outline:2px solid currentColor;outline-offset:4px}
