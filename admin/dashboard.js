@@ -167,10 +167,10 @@
     $('#address').hidden=$('#forgot').hidden=$('#email').disabled=create;
     $('#again').hidden=!create;
     $('#confirm').required=create;
-    $('#password').minLength=create?12:1;
+    $('#password').minLength=create?10:1;
     $('#password').autocomplete=create?'new-password':'current-password';
     $('#submit').textContent=create?'Set password':'Sign in';
-    if(create)status('Use at least 12 characters.');
+    if(create)status('Use at least 10 characters.');
   }
   mode(token.has('token_hash'));
   $('#forgot').onclick=()=>run(async()=>{
