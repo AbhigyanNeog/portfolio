@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://*.supabase.co; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Portfolio studio</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261229-2">
 </head><body>
 <header><strong><i>AN</i> Portfolio studio</strong><button id="logout" hidden>Sign out</button></header>
 <main>
@@ -15,8 +15,8 @@
 <h1 id="prompt">Sign in</h1>
 <form id="login" hidden>
 <label id="address">Email<input id="email" required type="email" autocomplete="username"></label>
-<label>Password<span class="password-wrap"><input id="password" required type="password" autocomplete="current-password"><button type="button" class="password-toggle" data-password="password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></span></label>
-<label hidden id="again">Confirm new password<span class="password-wrap"><input id="confirm" type="password" autocomplete="new-password"><button type="button" class="password-toggle" data-password="confirm" aria-label="Show confirm new password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></span></label>
+<div class="password-field"><label for="password">Password</label><span class="password-wrap"><input id="password" required type="password" autocomplete="current-password"><button type="button" class="password-toggle" data-password="password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></span></div>
+<div hidden id="again" class="password-field"><label for="confirm">Confirm new password</label><span class="password-wrap"><input id="confirm" type="password" autocomplete="new-password"><button type="button" class="password-toggle" data-password="confirm" aria-label="Show confirm new password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></span></div>
 <button id="submit" class="primary">Sign in</button>
 <button type="button" id="forgot">Forgot password?</button>
 </form>
@@ -32,5 +32,5 @@
 </main>
 <script src="../data/projects.js"></script><script src="../data/certifications.js"></script>
 <script src="config.js"></script><script src="api.js"></script><script src="content.js"></script>
-<script src="dashboard.js"></script>
+<script src="dashboard.js?v=20261229-2"></script>
 </body></html>
