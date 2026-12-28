@@ -170,7 +170,11 @@
   }
   const passwordToggles=[...document.querySelectorAll('[data-password]')];
   const hidePasswords=()=>passwordToggles.forEach(b=>passwordVisibility(b,false));
-  passwordToggles.forEach(b=>b.addEventListener('click',()=>passwordVisibility(b,b.getAttribute('aria-pressed')!=='true')));
+  passwordToggles.forEach(b=>b.addEventListener('click',event=>{
+    event.preventDefault();
+    const input=document.getElementById(b.dataset.password);
+    passwordVisibility(b,input.type==='password');
+  }));
   function mode(create){
     hidePasswords();
     $('#prompt').textContent=create?'Choose a password':'Sign in';
