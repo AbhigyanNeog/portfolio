@@ -44,4 +44,15 @@ button{padding:.55rem .6rem;font-size:.82rem}
 details{scroll-margin-top:7rem}
 }
 
-.password-wrap{position:relative;display:block;margin-top:.3rem}.password-wrap input{margin-top:0;padding-inline-end:3.25rem}.password-toggle{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;background:transparent;color:#454b60}.password-toggle:hover{background:#eef1ff;color:#2246da}.password-toggle .eye-slash{display:none}.password-toggle[aria-pressed=true] .eye-slash{display:block}
+
+#auth .password-wrap{position:relative;display:block;margin-top:.3rem}
+#auth .password-wrap input{display:block;width:100%;margin:0;padding-right:3.25rem;min-height:46px}
+#auth .password-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:7px;background:transparent;color:#666b76;cursor:pointer;z-index:1}
+#auth .password-toggle:hover{background:#eef1ff;color:#2246da}
+#auth .password-toggle svg{pointer-events:none}
+#auth .password-toggle .eye-slash{display:none}
+#auth .password-toggle[aria-pressed=true] .eye-slash{display:block}
+#auth input::-ms-reveal{display:none}
+
+#auth .password-field{margin:1rem 0}
+#auth .password-field label{margin:0}
