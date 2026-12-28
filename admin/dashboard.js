@@ -162,7 +162,17 @@
   });
   if(!api.configured){status('Setup required. Follow admin/README.md to connect Supabase.');return;}
   $('#login').hidden=false;
+  function passwordVisibility(button,visible){
+    const input=document.getElementById(button.dataset.password);
+    input.type=visible?'text':'password';
+    button.setAttribute('aria-pressed',String(visible));
+    button.setAttribute('aria-label',(visible?'Hide ':'Show ')+(input.id==='confirm'?'confirm new password':'password'));
+  }
+  const passwordToggles=[...document.querySelectorAll('[data-password]')];
+  const hidePasswords=()=>passwordToggles.forEach(b=>passwordVisibility(b,false));
+  passwordToggles.forEach(b=>b.addEventListener('click',()=>passwordVisibility(b,b.getAttribute('aria-pressed')!=='true')));
   function mode(create){
+    hidePasswords();
     $('#prompt').textContent=create?'Choose a password':'Sign in';
     $('#address').hidden=$('#forgot').hidden=$('#email').disabled=create;
     $('#again').hidden=!create;
@@ -179,6 +189,7 @@
   });
   $('#login').onsubmit=e=>{
     e.preventDefault();
+    hidePasswords();
     run(async()=>{
       const password=$('#password').value;$('#password').value='';
       if(token.has('token_hash')){
