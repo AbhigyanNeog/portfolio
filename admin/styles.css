@@ -43,3 +43,5 @@ button{padding:.55rem .6rem;font-size:.82rem}
 .bar{padding:.6rem 0}
 details{scroll-margin-top:7rem}
 }
+
+.password-wrap{position:relative;display:block;margin-top:.3rem}.password-wrap input{margin-top:0;padding-inline-end:3.25rem}.password-toggle{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;background:transparent;color:#454b60}.password-toggle:hover{background:#eef1ff;color:#2246da}.password-toggle .eye-slash{display:none}.password-toggle[aria-pressed=true] .eye-slash{display:block}
