@@ -877,28 +877,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   // =========================================================================
   // 12. LIVE BANGALORE (IST) STATION CLOCK
   // =========================================================================
-  const clockElement = document.getElementById('live-bangalore-clock');
-
-  function updateBangaloreTime() {
-    if (!clockElement) return;
-    try {
-      const now = new Date();
-      const options = {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      };
-      const formatter = new Intl.DateTimeFormat([], options);
-      clockElement.textContent = `${formatter.format(now)} IST`;
-    } catch {
-      clockElement.textContent = new Date().toLocaleTimeString();
-    }
-  }
-
-  updateBangaloreTime();
-  setInterval(updateBangaloreTime, 1000);
 
   // =========================================================================
   // 13. CONTACT FORM SUBMISSION HANDLER
