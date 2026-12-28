@@ -15,8 +15,8 @@
 <h1 id="prompt">Sign in</h1>
 <form id="login" hidden>
 <label id="address">Email<input id="email" required type="email" autocomplete="username"></label>
-<label>Password<input id="password" required type="password" autocomplete="current-password"></label>
-<label hidden id="again">Confirm new password<input id="confirm" type="password" autocomplete="new-password"></label>
+<label>Password<span class="password-wrap"><input id="password" required type="password" autocomplete="current-password"><button type="button" class="password-toggle" data-password="password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></span></label>
+<label hidden id="again">Confirm new password<span class="password-wrap"><input id="confirm" type="password" autocomplete="new-password"><button type="button" class="password-toggle" data-password="confirm" aria-label="Show confirm new password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></span></label>
 <button id="submit" class="primary">Sign in</button>
 <button type="button" id="forgot">Forgot password?</button>
 </form>
