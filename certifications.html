@@ -530,6 +530,10 @@
 
   <!-- Certifications Data Store -->
   <script src="data/certifications.js?v=20261027b"></script>
+  <script src="admin/config.js"></script>
+  <script src="admin/api.js"></script>
+  <script src="admin/content.js"></script>
+  <script src="admin/public.js"></script>
 
   <script>
     // Header shadow on scroll
@@ -582,7 +586,7 @@
     /* ==========================================================================
        DYNAMIC CERTIFICATES GALLERY & LIGHTBOX CONTROLLER
        ========================================================================== */
-    (function () {
+    window.portfolioReady.then(() => {
       if (typeof window.CERTIFICATIONS_DATA === 'undefined') return;
 
       const data = window.CERTIFICATIONS_DATA;
@@ -612,7 +616,10 @@
           visibleCountEl.textContent = filtered.length;
         }
 
-        filtered.forEach(cert => {
+        filtered.forEach(source => {
+          const escape = PortfolioContent.esc;
+          const cert = Object.fromEntries(Object.entries(source).map(([k,v])=>[k,typeof v==='string'?escape(v):v]));
+          cert.skills=(source.skills||[]).map(escape);
           const card = document.createElement('article');
           card.className = 'cert-card';
           card.setAttribute('data-category', cert.category);
@@ -768,7 +775,8 @@
 
           metricsList.forEach(m => {
             const tr = document.createElement('tr');
-            tr.innerHTML = `<th>${m.label}</th><td>${m.value}</td>`;
+            const th=document.createElement('th'), td=document.createElement('td');
+            th.textContent=m.label; td.textContent=m.value; tr.append(th,td);
             tbody.appendChild(tr);
           });
         }
@@ -859,7 +867,7 @@
         if (e.key === 'ArrowRight') showModalCert(currentModalIndex + 1);
       });
 
-    })();
+    });
   </script>
 </body>
 

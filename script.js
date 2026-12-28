@@ -16,7 +16,8 @@
  * 11. Clipboard Email Copy & Contact Inquiries
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -301,7 +302,8 @@ document.addEventListener('DOMContentLoaded', () => {
       event.currentTarget.textContent = stopped ? 'Resume motion' : 'Pause motion';
     });
 
-    function enterSite(projects) {
+    async function enterSite(projects) {
+      await window.portfolioReady;
       if (page.inert || page.hidden) return;
       const from = art.getBoundingClientRect();
       const previousScroll = scrollY;
@@ -483,6 +485,9 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (location.hash === '#hero') showWelcome();
     root.classList.remove('starting');
   }
+
+  // Start the cinematic entrance while the published content loads.
+  await window.portfolioReady;
 
   // =========================================================================
   // =========================================================================
@@ -843,7 +848,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   const copyBtn = document.getElementById('copy-email-btn');
   const toast = document.getElementById('toast');
-  const emailText = 'abhineog06@gmail.com';
+  const emailText = document.querySelector('.email-link').textContent.trim();
 
   function showToast(message) {
     if (!toast) return;
@@ -859,12 +864,12 @@ document.addEventListener('DOMContentLoaded', () => {
       navigator.clipboard.writeText(emailText).then(() => {
         const copySpan = copyBtn.querySelector('.copy-text');
         if (copySpan) copySpan.textContent = 'Copied!';
-        showToast('Email address copied to clipboard: abhineog06@gmail.com');
+        showToast('Email address copied to clipboard: ' + emailText);
         setTimeout(() => {
           if (copySpan) copySpan.textContent = 'Copy';
         }, 2000);
       }).catch(() => {
-        showToast('Failed to copy. Please write to abhineog06@gmail.com');
+        showToast('Failed to copy. Please write to ' + emailText);
       });
     });
   }
@@ -1156,7 +1161,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const galleryProgressFill = document.getElementById('gallery-progress-fill');
   const galleryPills = document.querySelectorAll('.gallery-pill');
   const allProjectArticles = galleryTrack ? galleryTrack.querySelectorAll('.project-card') : [];
-  const TOTAL_PROJECTS = allProjectArticles.length || 8;
+  const TOTAL_PROJECTS = allProjectArticles.length || 1;
   let currentProjectSlide = 0;
 
   function syncGalleryViewportHeight() {

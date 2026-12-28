@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://*.supabase.co; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Portfolio studio</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<header><strong><i>AN</i> Portfolio studio</strong><button id="logout" hidden>Sign out</button></header>
+<main>
+<section id="auth">
+<small>PRIVATE WORKSPACE</small>
+<h1 id="prompt">Sign in</h1>
+<form id="login" hidden>
+<label id="address">Email<input id="email" required type="email" autocomplete="username"></label>
+<label>Password<input id="password" required type="password" autocomplete="current-password"></label>
+<label hidden id="again">Confirm new password<input id="confirm" type="password" autocomplete="new-password"></label>
+<button id="submit" class="primary">Sign in</button>
+<button type="button" id="forgot">Forgot password?</button>
+</form>
+</section>
+<section id="studio" hidden>
+<div class="bar"><span id="revision"></span><button id="preview">Preview</button><button id="draft">Save draft</button><button id="publish" class="primary">Publish</button></div>
+<div class="layout"><nav aria-label="Sections"></nav>
+<section id="editor"><div class="row"><h1 id="title"></h1><button hidden id="add"></button></div>
+<div id="fields"></div></section></div>
+</section>
+<p id="status" role="status"></p>
+<dialog aria-label="Private preview"><button id="close">Close preview</button><iframe title="Portfolio preview"></iframe></dialog>
+</main>
+<script src="../data/projects.js"></script><script src="../data/certifications.js"></script>
+<script src="config.js"></script><script src="api.js"></script><script src="content.js"></script>
+<script src="dashboard.js"></script>
+</body></html>
