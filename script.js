@@ -885,27 +885,56 @@ document.addEventListener('DOMContentLoaded', async () => {
   const formFeedback = document.getElementById('form-feedback');
 
   if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
+    const submit = contactForm.querySelector('button[type=submit]');
+    const value = field => document.getElementById('contact-' + field).value.trim();
+    let previous, id;
+    function feedback(message, error = false) {
+      formFeedback.style.color = error ? '#ac2535' : '#2444bc';
+      formFeedback.textContent = message;
+    }
+    contactForm.addEventListener('submit', async e => {
       e.preventDefault();
-      const name = document.getElementById('contact-name').value.trim();
-      const email = document.getElementById('contact-email').value.trim();
-      const subject = document.getElementById('contact-subject').value;
-      const message = document.getElementById('contact-message').value.trim();
-
-      if (!name || !email || !message) {
-        formFeedback.textContent = 'Please fill in all required fields.';
-        formFeedback.style.color = 'var(--color-coral)';
-        return;
+      if (submit.disabled) return;
+      const payload = {action:'submit', sender:value('name'), email:value('email'),
+        topic:value('subject'), body:value('message'), website:value('website')};
+      if (!payload.sender || !payload.body || !payload.topic || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email))
+        return feedback('Please complete all fields and enter a valid email address.', true);
+      if (self !== top) return feedback('Sending is disabled in preview.', true);
+      const signature = JSON.stringify(payload);
+      const label = submit.firstChild;
+      const original = label.textContent;
+      submit.disabled = true;
+      contactForm.setAttribute('aria-busy','true');
+      label.textContent = 'Sending… ';
+      feedback('Saving your inquiry…');
+      try {
+        if (previous !== signature) {
+          id = crypto.randomUUID();
+          previous = signature;
+        }
+        const {url,key} = window.PORTFOLIO_BACKEND;
+        const response = await fetch(url+'/functions/v1/contact', {
+          method:'POST', headers:{apikey:key,'Content-Type':'application/json'},
+          body:JSON.stringify({...payload,id}), signal:AbortSignal.timeout(22000)
+        });
+        const result = await response.json();
+        if (!result.message) throw Error();
+        feedback(result.message, !response.ok || response.status===202);
+        if (response.ok) {
+          if (value('message')===payload.body && value('name')===payload.sender &&
+              value('email')===payload.email && value('subject')===payload.topic) contactForm.reset();
+          previous = null;
+        }
+      } catch {
+        feedback('Unable to confirm submission. Please retry or use the direct email link.', true);
+      } finally {
+        submit.disabled = false;
+        label.textContent = original;
+        contactForm.removeAttribute('aria-busy');
       }
-
-      formFeedback.textContent = `Thank you, ${name}. Your message regarding "${subject}" has been received. I will respond to ${email} promptly.`;
-      formFeedback.className = 'form-feedback success';
-      contactForm.reset();
-      showToast('Message sent successfully!');
     });
   }
 
-  // =========================================================================
   // 14. MOBILE MENU TOGGLE
   // =========================================================================
   const mobileToggle = document.getElementById('mobile-toggle');

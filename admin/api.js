@@ -52,6 +52,9 @@
     return JSON.parse(json,(_,v)=>signed.get(v) || v);
   }
   window.PortfolioAPI={configured,rpc,upload,resolve,types,
+    async recipient(email) {
+      return request('/functions/v1/contact',{action:'recipient',email},'POST',await bearer(),25000);
+    },
     async login(email,password) { session=await auth('token?grant_type=password',{email,password}); },
     async logout() {
       const old=session;

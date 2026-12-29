@@ -5,7 +5,7 @@
   const api=PortfolioAPI;
   const token=new URLSearchParams(location.hash.slice(1));
   if(location.hash)history.replaceState(null,'',location.pathname);
-  const sections={profile:'Home & contact',projects:'Projects',certificates:'Certificates',skills:'Skills',experience:'Experience & education',history:'History'};
+  const sections={profile:'Home & contact',projects:'Projects',certificates:'Certificates',skills:'Skills',experience:'Experience & education',history:'History',inbox:'Contact / Inbox'};
   const singular={projects:'project',certificates:'certificate',skills:'skill group',experience:'entry'};
   const schema={
     profile:{name:'Name',role:'Role',heading:'Welcome heading',introduction:'Introduction',projectsTitle:'Projects heading',projectsText:'Projects introduction',
@@ -88,10 +88,14 @@
     $('#title').textContent=sections[section];
     $('nav').replaceChildren(...Object.entries(sections).map(([id,title])=>{
       const b=button(title,()=>{section=id;render();window.scrollTo(0,0);});
+      if(id==='inbox') b.id='inbox-nav';
       b.setAttribute('aria-current',id===section);return b;
     }));
     const fields=$('#fields');fields.replaceChildren();
     $('#add').hidden=!singular[section];
+    $('.bar').hidden=section==='inbox';
+    PortfolioInbox.badge();
+    if(section==='inbox')return PortfolioInbox.open(fields);
     if(section==='profile'){
       const box=form(data.profile);box.className='sheet';fields.append(box);return;
     }
@@ -157,7 +161,7 @@
   $('dialog').onclose=()=>{$('iframe').removeAttribute('src');delete window.portfolioPreview;};
   $('#logout').onclick=()=>run(async()=>{
     if(dirty&&!confirm('Discard unsaved changes and sign out?'))return status('');
-    dirty=false;$('#logout').hidden=true;data=revisions=null;$('#fields').replaceChildren();$('#studio').hidden=true;$('#auth').hidden=false;
+    PortfolioInbox.stop();dirty=false;$('#logout').hidden=true;data=revisions=null;$('#fields').replaceChildren();$('#studio').hidden=true;$('#auth').hidden=false;
     await api.logout();status('Signed out.');
   });
   if(!api.configured){status('Setup required. Follow admin/README.md to connect Supabase.');return;}
@@ -214,7 +218,7 @@
           await save(false);
         }
         section='profile';changed(false);render();$('#auth').hidden=true;$('#studio').hidden=false;$('#logout').hidden=false;
-        status('Latest revision loaded. Only Publish changes the public site.');
+        PortfolioInbox.start();status('Latest revision loaded. Only Publish changes the public site.');
       }catch(e){await api.logout();throw e;}
     });
   };

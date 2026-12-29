@@ -56,3 +56,12 @@ details{scroll-margin-top:7rem}
 
 #auth .password-field{margin:1rem 0}
 #auth .password-field label{margin:0}
+
+.inbox{overflow-wrap:anywhere}
+.inbox .body{white-space:pre-wrap;line-height:1.7;border-left:3px solid #2547cc;padding-left:1rem}
+.inbox .filters{align-items:end;justify-content:start}
+.inbox .filters label{flex:1 1 13rem;min-width:0;margin:0}
+.inbox .filters button{min-height:48px}
+.inbox .template{border-top:1px solid #deddd7;margin-top:1.5rem}
+.inbox [role=status]{position:sticky;top:.5rem;background:#f6f4ed}
+.inbox summary small{font-size:.72rem}

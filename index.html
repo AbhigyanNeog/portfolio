@@ -2442,14 +2442,15 @@
 
             <div class="contact-form-col">
               <form class="editorial-form" id="contact-form">
+                <input hidden tabindex="-1" autocomplete="off" id="contact-website" aria-label="Leave empty">
                 <div class="form-group">
                   <label for="contact-name" class="form-label">YOUR NAME / ORGANIZATION</label>
-                  <input type="text" id="contact-name" class="form-input"
+                  <input type="text" id="contact-name" maxlength="120" autocomplete="name" class="form-input"
                     placeholder="e.g. Elena Rostova / Google Recruiter" required>
                 </div>
                 <div class="form-group">
                   <label for="contact-email" class="form-label">YOUR EMAIL ADDRESS</label>
-                  <input type="email" id="contact-email" class="form-input" placeholder="elena@company.com" required>
+                  <input type="email" id="contact-email" maxlength="254" autocomplete="email" class="form-input" placeholder="elena@company.com" required>
                 </div>
                 <div class="form-group">
                   <label for="contact-subject" class="form-label">INQUIRY TYPE</label>
@@ -2461,7 +2462,7 @@
                 </div>
                 <div class="form-group">
                   <label for="contact-message" class="form-label">MESSAGE</label>
-                  <textarea id="contact-message" class="form-input form-textarea" rows="4"
+                  <textarea id="contact-message" maxlength="5000" class="form-input form-textarea" rows="4"
                     placeholder="Hello Abhigyan, we reviewed your work on TRACE-X and VeriClass..." required></textarea>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block magnetic-target">
@@ -2619,7 +2620,7 @@
   <script src="data/contact.js"></script>
 
   <!-- Core Portfolio Motion & Interaction Engine -->
-  <script src="script.js?v=9"></script>
+  <script src="script.js?v=10"></script>
 
   <!-- Certificate Modal Controller for Home Page -->
   <script>
