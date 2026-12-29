@@ -1,5 +1,4 @@
-import { Webhook } from "npm:svix@1.62.0";
+import nodemailer from "npm:nodemailer@11.4.1";
 import { handler } from "./handler.js";
 
-Deno.serve(handler(Deno.env.toObject(), fetch, (secret: string, body: string, headers: Headers) =>
-  new Webhook(secret).verify(body, Object.fromEntries(headers))));
+Deno.serve(handler(Deno.env.toObject(), fetch, nodemailer));

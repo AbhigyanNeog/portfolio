@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
 import {handler} from '../supabase/functions/contact/handler.js';
 
-const env={SUPABASE_URL:'https://example.test',RESEND_API_KEY:'test-only',CONTACT_FROM:'noreply@example.test'};
+const env={SUPABASE_URL:'https://example.test',GMAIL_USER:'sender@example.org',GMAIL_APP_PASSWORD:crypto.randomUUID()};
 const sent=[], results=[];
 let proof, fail=false;
 async function mock(url,init) {
   const data=JSON.parse(init.body);
-  if(url==='https://api.resend.com/emails'){
-    assert.ok(init.headers['Idempotency-Key']);
-    sent.push(data);
-    return fail?new Response('',{status:429}):Response.json({id:crypto.randomUUID()});
-  }
   if (url.endsWith('portfolio_inbox')) return new Response('{}',{status:init.headers.Authorization==='Bearer owner'?200:403});
   const {op,args}=data;
   switch(op){
@@ -26,7 +21,18 @@ async function mock(url,init) {
   }
   return Response.json({});
 }
-const serve=handler(env,mock,()=>{throw Error('bad signature')});
+const smtp={createTransport(options){
+  assert.equal(options.host,'smtp.gmail.com');
+  assert.equal(options.port,465);
+  assert.equal(options.secure,true);
+  assert.equal(options.auth.user,env.GMAIL_USER);
+  return {async sendMail(data){
+    sent.push(data);
+    if(fail) throw fail;
+    return {accepted:data.to};
+  }};
+}};
+let serve=handler(env,mock,smtp);
 const post=(data,auth='',suffix='')=>serve(new Request('https://example.test/contact'+suffix,{
   method:'POST',body:JSON.stringify(data),headers:{authorization:auth}}));
 const input={action:'submit',id:crypto.randomUUID(),topic:'Technical Collaboration',sender:'<b>Visitor</b>',body:'A project',email:'me@example.org'};
@@ -45,11 +51,20 @@ const change={action:'recipient',email:'new@example.org'};
 assert.equal((await post(change,'Bearer outsider')).status,403);
 assert.equal((await post(change,'Bearer owner')).status,200);
 assert.equal(sent[3].to[0],change.email);
-assert.equal((await post({},'','?events')).status,401);
-fail=true;
+assert.equal((await post({},'','?events')).status,410);
+assert.equal(new Set(sent.map(m=>m.messageId)).size,4);
+assert.ok(sent.every(m=>m.from.address===env.GMAIL_USER));
+assert.ok(results.every(r=>r.status==='accepted'));
+fail={responseCode:550};
 assert.equal((await post({...input,id:crypto.randomUUID()})).status,202);
-assert.equal(results.at(-1).status,'failed (HTTP 429)');
-delete env.RESEND_API_KEY;
+assert.equal(results.at(-1).status,'failed (SMTP 550)');
+for (const [code,status] of [['EAUTH','authentication failed'],['ETIMEDOUT','unknown']]) {
+  fail={code};
+  assert.equal((await post({...input,id:crypto.randomUUID()})).status,202);
+  assert.equal(results.at(-1).status,status);
+}
+delete env.GMAIL_APP_PASSWORD;
+serve=handler(env,mock,smtp);
 assert.equal((await post({...input,id:crypto.randomUUID()})).status,202);
 assert.equal(results.at(-1).status,'unconfigured');
 console.log('Contact handler passed with mocked RPC and mail transport');

@@ -12,10 +12,10 @@ const digest = async s => Array.from(new Uint8Array(await crypto.subtle.digest('
 const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type',
   'Access-Control-Allow-Methods':'OPTIONS,POST','Cache-Control':'no-store'};
 const reply = (message,status=200) => Response.json({message},{status,headers});
-const accepted = state => ['accepted','delivered'].includes(state);
+const accepted = state => state === 'accepted';
 const limited = () => reply('Too many requests or a recent duplicate. Please wait before retrying.',429);
 
-export function handler(env, request, checkSignature) {
+export function handler(env, request, smtp) {
   const service = JSON.parse(env.SUPABASE_SECRET_KEYS || '{}').default || env.SUPABASE_SERVICE_ROLE_KEY;
   const publicKey = JSON.parse(env.SUPABASE_PUBLISHABLE_KEYS || '{}').default || env.SUPABASE_ANON_KEY;
   async function rpc(name,op,args,authorization) {
@@ -31,46 +31,49 @@ export function handler(env, request, checkSignature) {
   }
   const db = (op,args)=>rpc('contact',op,args);
 
+  const user = clean(env.GMAIL_USER).toLowerCase();
+  const pass = clean(env.GMAIL_APP_PASSWORD).replace(/\s/g,'');
+  const transport = validAddress(user) && pass ? smtp.createTransport({
+    host:'smtp.gmail.com', port:465, secure:true,
+    auth:{user,pass}, tls:{minVersion:'TLSv1.2',servername:'smtp.gmail.com'},
+    connectionTimeout:5000, greetingTimeout:5000, socketTimeout:8000,
+    disableFileAccess:true, disableUrlAccess:true
+  }) : null;
+
+  // The database grants one send attempt per message and kind. SMTP has no
+  // idempotency API, so don't retry if Gmail's final response was lost.
   async function mail(id,kind,to,subject,text) {
     let status='unconfigured', provider=null;
-    if (env.RESEND_API_KEY && env.CONTACT_FROM) {
+    if (transport) {
+      const messageId='<portfolio.'+id+'.'+kind+'@'+user.split('@')[1]+'>';
       try {
-        const res=await request('https://api.resend.com/emails',{
-          method:'POST',signal:AbortSignal.timeout(8000),
-          headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json',
-            'Idempotency-Key':'portfolio/'+id+'/'+kind},
-          body:JSON.stringify({from:env.CONTACT_FROM,to:[to],subject,text})
+        const result=await transport.sendMail({
+          from:{name:'Abhigyan Neog',address:user}, to:[to], subject, text, messageId
         });
-        if (res.ok) provider=(await res.json()).id;
-        status=provider?'accepted':'failed (HTTP '+res.status+')';
-      } catch { status='unknown'; }
+        if (result.accepted?.length===1) {
+          provider=messageId;
+          status='accepted';
+        } else status='rejected';
+      } catch (error) {
+        // Never expose or log SMTP responses, credentials or inquiry content.
+        if (error.code==='EAUTH') status='authentication failed';
+        else if (Number.isInteger(error.responseCode)) status='failed (SMTP '+error.responseCode+')';
+        else status='unknown';
+      }
     }
     await db('result',{id,kind,status,provider});
     return status;
   }
 
-  async function webhook(raw,h) {
-    let event;
-    try { event=checkSignature(env.RESEND_WEBHOOK_SECRET,raw,h); }
-    catch { return reply('Invalid signature.',401); }
-    const state=event.type.split('.')[1];
-    if (['delivered','failed','bounced','suppressed','complained'].includes(state)) {
-      const result=await db('event',{provider:event.data.email_id,status:state});
-      if (!result.matched) return reply('Unknown delivery. Retry later.',503);
-    }
-    return reply('Recorded');
-  }
-
   return async req=>{
     if (req.method==='OPTIONS') return new Response(null,{headers});
     if (req.method!=='POST') return reply('POST required.',405);
-    const hook=new URL(req.url).searchParams.has('events');
-    const limit=hook?262144:32000;
+    if (new URL(req.url).searchParams.has('events')) return reply('Endpoint retired.',410);
+    const limit=32000;
     if (+req.headers.get('content-length')>limit) return reply('Too large.',413);
     try {
       const raw=await req.text();
       if (raw.length>limit) return reply('Too large.',413);
-      if (hook) return await webhook(raw,req.headers);
       let data;
       try { data=JSON.parse(raw); } catch { return reply('Invalid request.',400); }
       if (data?.action==='verify') {
